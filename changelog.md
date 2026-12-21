@@ -2,6 +2,10 @@
 
 Every version of Kova, newest first. For more about the newest one, see [latest.md](latest.md).
 
+## 2.0.1
+- KovaLink: right-click a wire to delete it
+- KovaLink: white wires can be pulled off too
+
 ## 2.0
 - KovaLink: make games in Kova Dev without writing code, by linking nodes with wires
 - Paint pictures for your game in Kova Dev

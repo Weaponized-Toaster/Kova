@@ -133,6 +133,24 @@ wait 15
 hasnt computer/kova_games/Links/main.lua zzz
 click 3 1
 until term When it starts
+# right-click a white wire to delete it, and pull one off its arrow
+click 22 3 2
+up 22 3
+until term Wire deleted
+wait 15
+hasnt computer/kova_games/Links/main.link ["then"] = 2
+tap 341+90
+wait 25
+has computer/kova_games/Links/main.link ["then"] = 2
+click 25 3
+drag 23 6
+up 23 6
+wait 25
+hasnt computer/kova_games/Links/main.link ["then"] = 2
+absent term Type to search
+tap 341+90
+wait 25
+has computer/kova_games/Links/main.link ["then"] = 2
 # without the player there is a mistake, and F5 shows it
 click 30 3
 up 30 3
@@ -172,6 +190,22 @@ scroll 3
 scroll 3
 wait 2
 tshot link_example2
+has computer/kova_games/Catcher/main.link ["x"] = { 20, "value" }
+click 44 16 2
+up 44 16
+until term Wire deleted
+wait 15
+hasnt computer/kova_games/Catcher/main.link ["x"] = { 20, "value" }
+tap 341+90
+wait 25
+has computer/kova_games/Catcher/main.link ["x"] = { 20, "value" }
+click 49 16
+drag 46 18
+up 46 18
+wait 25
+hasnt computer/kova_games/Catcher/main.link ["x"] = { 20, "value" }
+tap 341+90
+wait 25
 perfreset
 wait 60
 perf

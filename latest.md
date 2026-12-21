@@ -1,4 +1,8 @@
-# Kova 2.0: make games without code
+# Kova 2.0.1: make games without code
+
+**New in 2.0.1:** right-click a KovaLink wire anywhere on its line to delete it. White wires can now be pulled off their arrow too.
+
+The rest came with Kova 2.0:
 
 Kova Dev now has **KovaLink**. You put nodes on the screen, link them with wires, and press F5 to play.
 

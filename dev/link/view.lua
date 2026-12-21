@@ -148,6 +148,7 @@ function view.open(d, o)
   local typing                          -- { n =, pin =, text =, fresh = } while a blank is being filled in
   local say                             -- a line for the bottom bar
   local buttons = {}
+  local wireAt = {}                     -- [character on the screen] = the wire drawn there: { id, pin, "from" or "to" }
   local shapes, shapesOf = {}, nil      -- worked out again after each change
   local checked, seen, wait = nil, nil, 0 -- versions: last checked for mistakes, and last looked at
 
@@ -365,9 +366,10 @@ function view.open(d, o)
   ---------------------------------------------------------------- drawing
 
   local function drawWires(put2)
+    local this -- the wire being drawn
     local function line(x1, y1, x2, y2, c)
-      if y1 == y2 then for x = math.max(0, math.min(x1, x2)), math.min(ui.width * 2 - 1, math.max(x1, x2)) do put2(x, y1, c) end
-      else for y = math.max(0, math.min(y1, y2)), math.min((ui.height - 2) * 3 - 1, math.max(y1, y2)) do put2(x1, y, c) end end
+      if y1 == y2 then for x = math.max(0, math.min(x1, x2)), math.min(ui.width * 2 - 1, math.max(x1, x2)) do put2(x, y1, c, this) end
+      else for y = math.max(0, math.min(y1, y2)), math.min((ui.height - 2) * 3 - 1, math.max(y1, y2)) do put2(x1, y, c, this) end end
     end
     -- From a place to the right of an out, to one to the left of an in. The offset keeps wires side by side apart.
     local function wire(x1, y1, x2, y2, c, offset)
@@ -391,6 +393,7 @@ function view.open(d, o)
       for i, pin in ipairs(def.ins) do
         local w = n.from[pin.key]
         if w then
+          this = { n.id, pin.key, "from" }
           local s = d.by[w[1]]
           local x1, y1 = pinPlace(s, w[2], "out")
           local x2, y2 = pinPlace(n, pin.key, "in")
@@ -400,12 +403,14 @@ function view.open(d, o)
       for i, pin in ipairs(def.outs) do
         local to = n.to[pin.key] and d.by[n.to[pin.key]]
         if to then
+          this = { n.id, pin.key, "to" }
           local x1, y1 = pinPlace(n, pin.key, "out")
           local x2, y2 = pinPlace(to, "flow", "in")
           wire(x1 + 1, y1, x2 - 1, y2, WHITE, (1 - i) * 2)
         end
       end
     end
+    this = nil
     if mode and mode.kind == "wire" then
       local x, y = pinPlace(mode.n, mode.key, mode.side)
       if mode.side == "out" then wire(x + 1, y, mode.x, mode.y, mode.colour, 0) else wire(mode.x, mode.y, x - 1, y, mode.colour, 0) end
@@ -426,13 +431,14 @@ function view.open(d, o)
 
     -- the wires, as 2x3 pixels in every character
     local bits, colours = {}, {}
-    drawWires(function(x, y, c)
+    wireAt = {}
+    drawWires(function(x, y, c, wire)
       if x < 0 or y < 0 or x >= width * 2 or y >= room * 3 then return end
       local cell = math.floor(y / 3) * width + math.floor(x / 2)
       local bit = 2 ^ (y % 3 * 2 + x % 2)
       local old = bits[cell] or 0
       if math.floor(old / bit) % 2 == 0 then bits[cell] = old + bit end
-      colours[cell] = c
+      colours[cell], wireAt[cell] = c, wire
     end)
     for cell, n in pairs(bits) do
       local x, y, c = cell % width, math.floor(cell / width), colours[cell]
@@ -526,7 +532,7 @@ function view.open(d, o)
     elseif one then
       local dead = checked == d.version and live and not live[one.id] and not nodes.by[one.type].remark
       put(2, height, dead and "Not joined to an event yet, so it does nothing." or nodes.by[one.type].about, WHITE, NAVY)
-    else put(2, height, #d.nodes == 0 and "Right-click to add your first node." or "Right-click: add. Drag: look around. F1: help.", SILVER, NAVY) end
+    else put(2, height, #d.nodes == 0 and "Right-click to add your first node." or "Right-click: add or cut. Drag: look. F1: help.", SILVER, NAVY) end
   end
 
   ---------------------------------------------------------------- mouse and keys
@@ -608,7 +614,12 @@ function view.open(d, o)
       return
     end
     if button ~= 1 then
-      if n then nodeMenu(n) else addAt(cx, cy) end
+      local wire = wireAt[(y - 2) * ui.width + x - 1]
+      if n then nodeMenu(n)
+      elseif wire and d.by[wire[1]] then
+        change(function() d.by[wire[1]][wire[3]][wire[2]] = nil end)
+        say = "Wire deleted. Ctrl+Z brings it back."
+      else addAt(cx, cy) end
       return
     end
     if pinNode then
@@ -619,6 +630,12 @@ function view.open(d, o)
         if pinNode.to[key] and def.outs[key].type == "flow" then mode.replaces = true end
       elseif key == "flow" then
         mode.colour = WHITE
+        for _, other in ipairs(d.nodes) do -- take a wire out of this arrow
+          for out, id in pairs(other.to) do
+            if id == pinNode.id and not mode.loose then mode.n, mode.key, mode.side, mode.loose = other, out, "out", true end
+          end
+        end
+        if mode.loose then change(function() mode.n.to[mode.key] = nil end) end
       elseif pinNode.from[key] then -- take the wire out of this pin
         local w = pinNode.from[key]
         change(function() pinNode.from[key] = nil end)

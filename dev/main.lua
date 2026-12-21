@@ -332,7 +332,7 @@ function studio.linkHelp(back)
   list { title = "How KovaLink works", back = back, about = {
     "Join nodes with wires to make a game. White wires say what happens next, coloured ones carry values. It starts at an orange event.",
     "Right-click   add a node, or what to do with one",
-    "Drag a dot    make a wire. Pull it off to unplug",
+    "Drag a dot    make a wire. Right-click it to delete",
     "Click a blank fill it in     Drag a title   move it",
     "Drag or wheel look around    Home   back to the top",
     "Shift+drag    choose more    Delete  remove them",

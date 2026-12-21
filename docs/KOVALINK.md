@@ -23,7 +23,8 @@ Choose **New game**, then **An empty game, in KovaLink**. You get a little creat
 | Right-click on nothing, or Space | Add a node. Type to search |
 | Drag from a dot or arrow | Make a wire. Let go on another one, or on nothing to add a node that fits |
 | Click a dot, then another | Also makes a wire |
-| Drag a wire off a dot on the left | Unplug it |
+| Right-click a wire, anywhere on its line | Delete it |
+| Drag a wire off the dot or arrow it goes into | Unplug it, or move it to another one |
 | Drag a node | Move it |
 | Right-click a node | Copy, unplug or delete it |
 | Drag the background, wheel, arrows | Look around. Shift+wheel goes sideways, Home goes back to the top |
