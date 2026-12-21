@@ -1,0 +1,47 @@
+# A cartridge using real pixels, pictures and 3D, and the same cartridge on an advanced monitor
+gpu 5 4
+drive
+on
+until gpu PUT A FLOPPY
+insert demo
+until gpu BY TEST
+key 32
+keyup 32
+until gpu OVERLAY TEXT
+wait 5
+gpushot gpu_demo
+# Corner of the layer, see-through part of the picture, solid part of it, the overlay
+gpupixel 2 14 123456
+gpupixel 12 24 123456
+gpupixel 13 25 ff0000
+gpushot gpu_cube1
+perfreset
+wait 40
+gpushot gpu_cube2
+wait 25
+gpushot gpu_cube3
+perf
+key 257
+keyup 257
+until gpu RESUME
+gpushot gpu_demo_pause
+key 88
+keyup 88
+wait 3
+# Changing screen starts the game again on the new one
+monitor 4 3
+nogpu
+until mon No GPU here
+shot demo_monitor
+# The game started without a GPU, so it carries on without one until it is restarted
+gpu 5 4
+until gpu NO GPU HERE
+key 257
+keyup 257
+until gpu RESUME
+key 68
+keyup 68
+wait 2
+key 32
+keyup 32
+until gpu OVERLAY TEXT

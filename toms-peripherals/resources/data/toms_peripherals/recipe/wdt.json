@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "sms",
+    "cCc",
+    "sRs"
+  ],
+  "key": {
+    "s": "minecraft:stone",
+    "c": "minecraft:comparator",
+    "C": "minecraft:clock",
+    "R": "#c:dusts/redstone",
+    "m": "computercraft:wired_modem"
+  },
+  "result": {
+    "id": "toms_peripherals:wdt"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "rar",
+    "gcg",
+    "rdr"
+  ],
+  "key": {
+    "g": "#c:ingots/gold",
+    "c": "#c:ingots/copper",
+    "r": "#c:dusts/redstone",
+    "a": "#c:gems/amethyst",
+    "d": "#c:gems/diamond"
+  },
+  "result": {
+    "id": "toms_peripherals:gpu_chip_raw"
+  }
+}

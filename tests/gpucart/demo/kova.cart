@@ -1,0 +1,1 @@
+{ id = "test.demo", title = "Demo", author = "Test", version = 1, main = "main.lua" }

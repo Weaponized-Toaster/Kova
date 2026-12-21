@@ -1,0 +1,27 @@
+# The Keyboard block drives menus and Snake; unplugging it mid-hold releases the key
+monitor 4 3
+drive
+on
+until mon Put a floppy
+until term Keyboard:  none
+keyboard
+until term Keyboard:  yes
+insert snakecart
+until mon by Kova
+shot keyboard_home
+bkey 32
+bkey 32 held
+bkeyup 32
+until mon WALLS
+bkey 65
+bkeyup 65
+until mon WRAP
+bkey 32
+wait 10
+nokeyboard
+until term Keyboard:  none
+keyboard
+wait 3
+bkey 257
+bkeyup 257
+until mon RESUME

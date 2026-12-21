@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ab ",
+    " r ",
+    "  c"
+  ],
+  "key": {
+    "b": "#minecraft:buttons",
+    "r": "#c:dusts/redstone",
+    "c": "#c:ingots/copper",
+    "a": "#c:gems/amethyst"
+  },
+  "result": {
+    "id": "toms_peripherals:laser_pointer"
+  }
+}

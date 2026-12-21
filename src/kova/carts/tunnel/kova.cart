@@ -1,0 +1,22 @@
+{
+  id = "kova.tunnel",
+  title = "Tunnel Runner",
+  author = "Kova",
+  version = 1,
+  main = "main.lua",
+  icon = {
+    "...aaaaaaaa...",
+    "..a22222222a..",
+    ".a2.aaaaaa.2a.",
+    "a2.a222222a.2a",
+    "a2a2.aaaa.2a2a",
+    "a2a2a....a2a2a",
+    "a2a2a.00.a2a2a",
+    "a2a2a0880a2a2a",
+    "a2a2088880a2a2",
+    "a2a08e44e80a2a",
+    ".a0.8.44.8.0a.",
+    "..a2..44..2a..",
+    "...aaaaaaaa...",
+  },
+}

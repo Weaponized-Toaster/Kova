@@ -1,0 +1,2 @@
+{ "schemaVersion": 1, "id": "tomtest", "version": "1", "environment": "client",
+  "entrypoints": { "client": ["tomtest.AutoTest"] }, "depends": { "toms_peripherals": "*" } }

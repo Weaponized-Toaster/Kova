@@ -1,0 +1,50 @@
+# Install the gamepad on a pocket computer, then hold and release buttons wirelessly
+monitor 4 3
+drive
+modem
+on
+until mon Put a floppy
+insert pocket computer
+until mon Turn it into a wireless Kova gamepad
+shot pocket
+key 32
+keyup 32
+until mon Take the pocket computer out
+file pocket/startup.lua
+file pocket/kovapad/config
+shot padready
+eject
+padon pocket
+until pad Connected
+until term Gamepads:  1
+tshot pad
+insert snakecart
+wait 5
+touch 40 35
+until mon by Kova
+pkey 32
+pkeyup 32
+until mon WALLS
+pkey 32
+wait 12
+shot pad_dash
+tshot pad_held
+pkeyup 32
+# Any key, not only the buttons
+eject
+until mon Put a floppy
+insert keycart
+until mon by Test
+pkey 32
+pkeyup 32
+until mon ok is SPACE
+pkey 82
+pchar r
+until mon pressed [r ]
+until mon typed [r]
+pkeyup 82
+pkey 340
+until mon shift down
+padoff
+wait 60
+until term Gamepads:  0

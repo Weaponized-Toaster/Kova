@@ -1,0 +1,26 @@
+# Kova design
+
+Decisions: games play on the monitor (an Advanced Monitor, or Tom's monitors through a GPU), cartridges only, Snake first, one small addon.
+
+- **Main controller**: the Keyboard block from our own addon (see KEYBOARD.md) or from our port of Tom's Peripherals (see TOMS_PERIPHERALS.md).
+- **Fallbacks**: pocket computer gamepad, pressure-plate floor mat, and the computer's own keyboard.
+- **Menus** also work by right-clicking the monitor.
+- **Cartridges** are floppies. The console writes Snake onto a blank one. Saves live on the cartridge.
+- **Cartridge code is sandboxed**: it gets the `k` API and plain Lua, not files or peripherals.
+
+| File | Job |
+|---|---|
+| `src/startup.lua` | Starts Kova at boot |
+| `src/kova/main.lua` | Main loop, home screen, settings, pause and crash screens |
+| `src/kova/gfx.lua`, `font.lua` | 158x114 pixel graphics |
+| `src/kova/gpu.lua` | Shows the same picture on a GPU screen, and gives cartridges `k.gpu` |
+| `src/kova/input.lua`, `keymap.lua` | All controllers |
+| `src/kova/sound.lua` | Note-based sound and music |
+| `src/kova/cart.lua` | Reads, writes and loads disks |
+| `src/kova/pad/main.lua` | Program installed on pocket computers |
+| `src/kova/carts/` | Games the console can write to blank disks |
+| `tools/test.py` | Tests on the real CC:T engine, outside Minecraft |
+| `tests/ingame/run.py` | Plays Kova on both kinds of screen in real Minecraft, on a copy of the world |
+| `Installer.lua` | Installs the published version on any computer, using `files.txt` |
+| `tools/manifest.py` | Writes `files.txt`. Runs with every `tools/test.py`, so test before pushing |
+| `tools/deploy.py` | Installs to computer 0 |

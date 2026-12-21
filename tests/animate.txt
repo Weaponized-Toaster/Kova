@@ -1,0 +1,54 @@
+# Inserting waits, slides the cartridge in, then offers PLAY; a button skips it; ejecting slides it out
+monitor 4 3
+drive
+speaker
+on
+until mon Put a floppy
+insert snakecart
+wait 8
+absent mon by Kova
+shot anim_wait
+wait 14
+shot anim_fall
+until mon by Kova
+shot anim_done
+perfreset
+wait 30
+perf
+eject
+wait 7
+shot anim_eject
+until mon Put a floppy
+insert snakecart
+wait 4
+key 32
+keyup 32
+wait 4
+# Skipped, and that press did not also start the game
+until mon by Kova
+wait 25
+absent mon WALLS
+key 68
+keyup 68
+wait 2
+shot anim_select
+wait 6
+key 65
+keyup 65
+wait 2
+key 32
+keyup 32
+wait 8
+shot anim_launch
+until mon WALLS
+# Taking the disk out in the middle of launching goes back home
+key 88
+keyup 88
+until mon by Kova
+key 32
+keyup 32
+wait 6
+eject
+until mon Put a floppy
+wait 30
+absent mon WALLS

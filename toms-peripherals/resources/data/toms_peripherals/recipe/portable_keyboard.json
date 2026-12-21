@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "toms_peripherals:keyboard",
+    "minecraft:redstone_torch"
+  ],
+  "result": {
+    "id": "toms_peripherals:portable_keyboard",
+    "count": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "Img",
+    "Lmg",
+    "Img"
+  ],
+  "key": {
+    "I": "#c:ingots/iron",
+    "L": "minecraft:redstone_lamp",
+    "g": "#c:glass_panes",
+    "m": "computercraft:monitor_advanced"
+  },
+  "result": {
+    "id": "toms_peripherals:monitor"
+  }
+}

@@ -1,0 +1,2 @@
+{ "schemaVersion": 1, "id": "kovatest", "version": "1", "environment": "client",
+  "entrypoints": { "client": ["kovatest.AutoTest"] }, "depends": { "kova": "*" } }

@@ -1,0 +1,26 @@
+# Tunnel Runner on an advanced monitor
+monitor 4 3
+drive
+speaker
+on
+until mon Put a floppy
+insert tunnel
+until mon by Kova
+shot tunnel_home
+key 32
+keyup 32
+until mon Best: 0
+wait 12
+shot tunnel_title
+key 32
+keyup 32
+wait 25
+shot tunnel_play1
+perfreset
+wait 45
+perf
+shot tunnel_play2
+key 32
+until mon Play again
+shot tunnel_dead
+file tunnel/save.dat

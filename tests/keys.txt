@@ -1,0 +1,44 @@
+# A cartridge reads any key from the Keyboard block, the computer and a gamepad, and Enter with its own pause key
+monitor 4 3
+drive
+modem
+keyboard
+on
+until mon Put a floppy
+insert keycart
+until mon by Test
+# Enter starts the game and is still down while the game takes Enter for itself
+key 257
+until mon ok is SPACE
+keyup 257
+bkey 81
+bchar q
+bkeyup 81
+until mon typed [q]
+until mon pressed [q ]
+bkey 340
+until mon shift down
+bkeyup 340
+until mon shift up
+key 257
+keyup 257
+until mon (return is enter)
+absent mon RESUME
+# Letting go of one of two keys for the same button keeps the button down
+key 87
+key 265
+until mon button up down
+keyup 87
+wait 3
+until mon button up down
+keyup 265
+until mon button up off
+# Tab pauses, and Enter works in the menu
+key 258
+keyup 258
+until mon RESUME
+key 257
+keyup 257
+wait 3
+absent mon RESUME
+until mon shift up

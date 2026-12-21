@@ -1,0 +1,68 @@
+# Kova
+
+A cartridge game console for [CC: Tweaked](https://tweaked.cc). Games live on floppy disks and play on a wall of monitors,
+with real held-down buttons.
+
+| ![Home screen](docs/images/home.png) | ![Tunnel Runner](docs/images/tunnel.png) |
+|---|---|
+
+## Install
+
+On an **Advanced Computer** in your world, run these two commands:
+
+```
+wget https://raw.githubusercontent.com/Weaponized-Toaster/Kova/main/Installer.lua
+Installer
+```
+
+The installer downloads Kova, puts everything in place and deletes itself. Then type `reboot`.
+If the computer already had a `startup` file, it is kept as `old_startup.lua`.
+
+To **update**, hold Ctrl+T to leave Kova and run the same two commands. Settings and cartridges are kept.
+
+## Build
+
+- An Advanced Computer and a disk drive.
+- A screen: Advanced Monitors **4 wide and 3 tall**, or a [GPU wall](docs/TOMS_PERIPHERALS.md) of at least 5 by 4 for a sharper picture.
+- Something to play with (below).
+- A speaker, if you want sound.
+
+Parts can touch the computer or be connected with wired modems.
+
+### Controllers
+
+- **Keyboard block:** the best way to play. Right-click it and type; your view stays on the monitor. Needs one of the mods below.
+- **Pocket computer:** a wireless gamepad, without mods. Needs a wireless modem on both. Put it in the disk drive to set it up.
+- **Floor mat:** pressure plates connected with redstone, without mods. Set it up in Settings.
+- The computer's own keyboard also works, but its window covers your view.
+
+### Mods (optional)
+
+An installer inside the game cannot add mods. Download these and put them in your `mods` folder yourself. Both are for
+**Minecraft 26.3 with Fabric** and CC: Tweaked 1.122.
+
+- [Kova Keyboard](https://github.com/Weaponized-Toaster/Kova/raw/main/addon/build/kova-keyboard-1.0.0.jar): just the keyboard block. [More](docs/KEYBOARD.md)
+- [Tom's Peripherals, unofficial 26.3 port](https://github.com/Weaponized-Toaster/Kova/raw/main/toms-peripherals/build/toms_peripherals_fabric-26.3-1.3.1-kova.jar):
+  the GPU, its monitors and another keyboard. [More](docs/TOMS_PERIPHERALS.md)
+
+## Play
+
+Put in a blank floppy and Kova offers to write a game onto it. It is then a cartridge, and keeps its own best score.
+
+| Button | Keys |
+|---|---|
+| Move | WASD or arrows |
+| OK | Space or Z |
+| Back | X or Backspace |
+| Pause | Enter or P |
+
+- **Snake**
+- **Tunnel Runner:** 3D, on both kinds of screen.
+
+Want to make your own? See [Making games](docs/MAKING_GAMES.md).
+
+## Credits
+
+Kova is under the [MIT license](LICENSE). `toms-peripherals/` is a port of
+[Tom's Peripherals](https://github.com/tom5454/Toms-Peripherals) by tom5454, also under the [MIT license](toms-peripherals/LICENSE).
+Please report problems with the port here, not to tom5454.

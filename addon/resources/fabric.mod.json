@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "kova",
+  "version": "1.0.0",
+  "name": "Kova Keyboard",
+  "description": "A keyboard block for CC: Tweaked computers. Right-click it to type without opening a window.",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["kova.keyboard.KovaKeyboard"],
+    "client": ["kova.keyboard.client.Capture"]
+  },
+  "mixins": [{ "config": "kova.mixins.json", "environment": "client" }],
+  "depends": {
+    "fabricloader": ">=0.19.4",
+    "fabric-api": "*",
+    "minecraft": ">=26.3 <26.4",
+    "computercraft": ">=1.122.0 <1.123.0"
+  }
+}

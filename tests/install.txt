@@ -1,0 +1,10 @@
+# The installer: bad connection, damaged download, basic computer, install, update, then a reboot into Kova
+monitor 4 3
+drive
+speaker
+on
+wait 60
+until term INSTALL PASS
+tshot installer
+until mon Put a floppy
+file computer/Installer.lua absent

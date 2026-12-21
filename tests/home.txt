@@ -1,0 +1,58 @@
+# Boot, blank disk -> write Snake -> play -> pause -> quit; eject mid-game; settings; quit
+monitor 4 3
+drive
+speaker
+on
+until mon INSERT  .  PLAY
+shot boot
+until mon Put a floppy disk in the drive
+shot insert
+insert blankdisk
+until mon Write a game to turn it into a cartridge
+shot blank
+key 32
+keyup 32
+until mon by Kova
+file blankdisk/kova.cart
+file blankdisk/main.lua
+shot cart
+key 32
+keyup 32
+until mon WALLS
+shot snake_title
+key 32
+keyup 32
+wait 20
+key 87
+keyup 87
+wait 8
+shot snake_play
+perfreset
+wait 40
+perf
+key 257
+keyup 257
+until mon RESUME
+shot pause
+key 88
+keyup 88
+wait 3
+absent mon RESUME
+eject
+until mon Put a floppy disk in the drive
+insert foreign
+until mon Kova left it alone
+file foreign/notes.txt
+eject
+until mon Put a floppy
+key 32
+keyup 32
+until mon Floor mat: set up
+shot settings
+key 88
+keyup 88
+until mon Put a floppy
+notes
+tshot status
+terminate
+until term >

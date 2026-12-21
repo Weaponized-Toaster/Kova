@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "toms_peripherals:redstone_port"
+  ],
+  "result": {
+    "id": "computercraft:redstone_relay"
+  }
+}

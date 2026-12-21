@@ -1,0 +1,21 @@
+# Writing the second game to a blank floppy, then playing it
+monitor 4 3
+drive
+speaker
+on
+until mon Put a floppy
+insert blank
+wait 50
+shot blank_menu
+key 68
+keyup 68
+wait 8
+shot blank_menu2
+key 32
+keyup 32
+wait 60
+shot blank_written
+until mon by Kova
+key 32
+keyup 32
+until mon Steer through the gaps

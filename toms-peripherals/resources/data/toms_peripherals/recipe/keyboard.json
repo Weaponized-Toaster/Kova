@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "bbb",
+    "bbb",
+    "srs"
+  ],
+  "key": {
+    "b": "#minecraft:buttons",
+    "r": "#c:dusts/redstone",
+    "s": "minecraft:stone"
+  },
+  "result": {
+    "id": "toms_peripherals:keyboard"
+  }
+}

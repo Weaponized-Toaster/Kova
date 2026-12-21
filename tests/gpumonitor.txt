@@ -1,0 +1,16 @@
+# A GPU with too few monitors does not get in the way of an advanced monitor
+gpu 3 2
+monitor 4 3
+drive
+on
+until term Playing on the monitor.
+until mon Put a floppy
+wait 60
+until term Playing on the monitor.
+until mon Put a floppy
+nomonitor
+until term GPU screen too small
+gpuwall 0 0
+gpuwall 5 4
+until term Playing on the GPU screen
+until gpu PUT A FLOPPY

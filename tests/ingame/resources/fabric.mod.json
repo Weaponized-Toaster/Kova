@@ -1,0 +1,2 @@
+{ "schemaVersion": 1, "id": "kovagame", "version": "1", "environment": "client",
+  "entrypoints": { "client": ["kovagame.AutoTest"] }, "depends": { "kova": "*", "toms_peripherals": "*" } }

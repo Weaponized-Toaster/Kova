@@ -1,0 +1,57 @@
+# Learn a floor mat, then steer Snake with it; touch the menus; monitor lost and replaced
+monitor 4 3
+drive
+on
+until mon Put a floppy
+touch 40 35
+until mon Floor mat: set up
+key 83
+keyup 83
+wait 2
+key 32
+keyup 32
+until mon 1 of 7
+rs top 15
+until mon 2 of 7
+shot mat
+rs top 0
+wait 3
+rs bottom 15
+until mon 3 of 7
+rs bottom 0
+rs front 15
+until mon 4 of 7
+rs front 0
+rs back 15
+until mon 5 of 7
+rs back 0
+touch 33 35
+until mon 6 of 7
+touch 33 35
+until mon 7 of 7
+touch 33 35
+until mon Put a floppy
+until term Floor mat: set up
+insert snakecart
+until mon by Kova
+touch 33 35
+until mon WALLS
+rs back 15
+until mon WRAP
+rs back 0
+key 32
+keyup 32
+wait 5
+rs top 15
+wait 3
+rs top 0
+wait 20
+shot mat_play
+nomonitor
+until term Connect an advanced monitor
+monitor 2 2
+until term Monitor too small
+monitor 5 4
+until term Playing on the monitor
+wait 5
+shot big_monitor

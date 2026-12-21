@@ -1,0 +1,54 @@
+# Inserting waits, slides the cartridge in, then offers PLAY; a button skips it; ejecting slides it out
+gpu 5 4
+drive
+speaker
+on
+until gpu PUT A FLOPPY
+insert snakecart
+wait 8
+absent gpu BY KOVA
+gpushot ganim_wait
+wait 14
+gpushot ganim_fall
+until gpu BY KOVA
+gpushot ganim_done
+perfreset
+wait 30
+perf
+eject
+wait 7
+gpushot ganim_eject
+until gpu PUT A FLOPPY
+insert snakecart
+wait 4
+key 32
+keyup 32
+wait 4
+# Skipped, and that press did not also start the game
+until gpu BY KOVA
+wait 25
+absent gpu WALLS
+key 68
+keyup 68
+wait 2
+gpushot ganim_select
+wait 6
+key 65
+keyup 65
+wait 2
+key 32
+keyup 32
+wait 8
+gpushot ganim_launch
+until gpu WALLS
+# Taking the disk out in the middle of launching goes back home
+key 88
+keyup 88
+until gpu BY KOVA
+key 32
+keyup 32
+wait 6
+eject
+until gpu PUT A FLOPPY
+wait 30
+absent gpu WALLS

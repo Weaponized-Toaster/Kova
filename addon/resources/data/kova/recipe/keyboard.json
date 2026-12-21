@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": { "B": "minecraft:stone_button", "S": "minecraft:stone", "R": "#c:dusts/redstone" },
+  "pattern": ["BBB", "SRS"],
+  "result": { "id": "kova:keyboard" }
+}

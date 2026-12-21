@@ -1,0 +1,15 @@
+# A broken cartridge is reported and the console survives
+monitor 4 3
+drive
+on
+until mon Put a floppy
+insert badcart
+until mon by Unknown
+key 32
+keyup 32
+until mon main.lua:3
+absent mon sandbox leak
+shot crash
+key 32
+keyup 32
+until mon by Unknown
