@@ -37,3 +37,5 @@ jobs:
         run: gh issue close "$ISSUE"
       - if: env.MODE == 'publish' && steps.robot.outputs.ok != 'true'
         run: gh issue edit "$ISSUE" --remove-label approved
+      - if: steps.robot.outputs.blocked == 'true' # sensitive content, so take its title off the public list too
+        run: gh issue edit "$ISSUE" --title "[Game] Blocked" && gh issue close "$ISSUE" --reason "not planned"

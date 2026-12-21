@@ -4,7 +4,8 @@
 //   node tools/robot.mjs publish   also gives it an ID and adds it to games/
 //   node tools/robot.mjs own       refreshes Kova's own games in games/
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
-import { encode, readGame, unpack } from "../docs/kova.js";
+import { Blocked, checkPublic, encode, readGame, unpack } from "../docs/kova.js";
+import { sensitive } from "../docs/words.js";
 
 const ROOT = process.env.KOVA_ROOT ? new URL(`file:///${process.env.KOVA_ROOT}/`) : new URL("../", import.meta.url);
 const OWNER = "Weaponized-Toaster", SITE = "https://weaponized-toaster.github.io/Kova/";
@@ -12,7 +13,8 @@ const at = path => new URL(path, ROOT);
 const plain = s => "`" + String(s).replace(/[`\r\n]/g, " ") + "`"; // so nothing in it is a link or a mention
 
 function add(files, description, owner) {
-  const info = readGame(files);
+  checkPublic({ description, "GitHub name": owner });
+  const { pictures, ...info } = readGame(files);
   const index = existsSync(at("games/index.json")) ? JSON.parse(readFileSync(at("games/index.json"), "utf8")) : [];
   const old = index.find(g => g.cart.toLowerCase() === info.cart.toLowerCase());
   if (old && old.owner !== owner) throw new Error(`The id "${info.cart}" in kova.cart already belongs to someone else's game. Choose another.`);
@@ -27,7 +29,7 @@ function add(files, description, owner) {
     const list = [...index.filter(g => g !== old), game].sort((a, b) => a.id - b.id);
     writeFileSync(at("games/index.json"), "[\n" + list.map(g => JSON.stringify(g)).join(",\n") + "\n]\n");
   };
-  return { game, old, save };
+  return { game, old, save, pictures };
 }
 
 const mode = process.argv[2];
@@ -42,10 +44,11 @@ if (mode === "own") {
   }
 } else {
   const { issue } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
-  let comment, ok = false;
+  let comment, ok = false, blocked = false;
   try {
+    if (sensitive(issue.title ?? "", true).length) throw new Blocked("The title has sensitive content.");
     const { files, description } = await unpack(issue.body ?? "");
-    const { game, old, save } = add(files, description, issue.user.login);
+    const { game, old, save, pictures } = add(files, description, issue.user.login);
     ok = true;
     if (mode === "publish") {
       save();
@@ -59,13 +62,17 @@ if (mode === "own") {
       const main = files[game.main].replace(/`{3,}/g, "'''");
       comment = `${old ? `An update of game ${old.id}` : "A new game"}: ${plain(game.title)} by ${plain(game.author)}, ${Math.ceil(game.bytes / 1000)} KB, `
         + `with the files ${Object.keys(files).map(plain).join(", ")}.\n\n${warnings}\n\n`
+        + "No sensitive words were found." + (pictures.length ? ` **Pictures can't be checked: ${pictures.map(plain).join(", ")}.**` : "") + "\n\n"
         + `Waiting for @${OWNER}, who can publish it by adding the \`approved\` label.\n\n`
         + `<details><summary>${plain(game.main)}</summary>\n\n\`\`\`lua\n${main.slice(0, 40000)}\n\`\`\`\n</details>`;
     }
   } catch (e) {
-    comment = `This game can't be published yet: ${plain(e.message)}\n\nFix it and submit it again from [the website](${SITE}).`;
+    // Other mistakes can quote the game, so those must not repeat a sensitive word either.
+    const why = e instanceof Blocked ? e.message : sensitive(e.message, true).length ? "It has sensitive content." : null;
+    blocked = why !== null;
+    comment = blocked ? `This game was blocked: ${plain(why)}\n\nIf you can take that out, submit it again from [the website](${SITE}).` : `This game can't be published yet: ${plain(e.message)}\n\nFix it and submit it again from [the website](${SITE}).`;
   }
   writeFileSync("comment.md", comment + "\n");
-  if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT, `ok=${ok}\n`, { flag: "a" });
+  if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT, `ok=${ok}\nblocked=${blocked}\n`, { flag: "a" });
   console.log(comment);
 }

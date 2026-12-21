@@ -74,7 +74,9 @@ Want to make your own? See [Making games](docs/MAKING_GAMES.md).
 ## Running the website
 
 GitHub Pages serves `docs/`. A game shared there arrives as an issue, which `.github/workflows/games.yml` checks.
-**To publish it, add the `approved` label.** To remove a game, delete `games/<id>.json` and its line in `games/index.json`.
+Games with sensitive words are blocked and their issue is closed.
+The words are in `docs/words.js`. Pictures can't be checked, so the comment on the issue lists them.
+**To publish a game, add the `approved` label.** To remove a game, delete `games/<id>.json` and its line in `games/index.json`.
 
 ## Credits
 

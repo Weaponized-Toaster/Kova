@@ -4,6 +4,7 @@ Every version of Kova, newest first. For more about the newest one, see [latest.
 
 ## 1.7
 - Kova looks for a newer version when it starts, and asks on the monitor whether to update
+- Website: games with sensitive content are blocked
 
 ## 1.6
 - Game IDs can be any length

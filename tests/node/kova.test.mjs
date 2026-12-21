@@ -2,6 +2,7 @@
 import assert from "node:assert";
 import { readFileSync, readdirSync } from "node:fs";
 import * as kova from "../../docs/kova.js";
+import { sensitive } from "../../docs/words.js";
 
 const root = new URL("../../", import.meta.url);
 const read = p => readFileSync(new URL(p, root)).toString("latin1");
@@ -30,6 +31,29 @@ no({ "kova.cart": "{ id = f() }", "m.lua": "" }, /line 1/);
 no({ "kova.cart": cart.replace('"T"', '"<this title is much too long>"'), "m.lua": "" }, /at most 19/);
 await assert.rejects(kova.unpack("nothing"), /no game/);
 await assert.rejects(kova.unpack("```kova-game\nAAAA\n```"), /damaged/);
+// Sensitive content. The words here are in ROT13, like in docs/words.js.
+const rot13 = s => s.replace(/[a-z]/gi, c => String.fromCharCode((c.charCodeAt(0) - (c < "a" ? 65 : 97) + 13) % 26 + (c < "a" ? 65 : 97)));
+const word = rot13("shpx");
+for (const t of [word, word.toUpperCase(), rot13("fuvvvg"), [...word].join(" "), [...word].join("."), word.replace("u", "*"), word.replace("u", "\u200bu"),
+  rot13("frk").replace("e", "3"), rot13("frk").replace("e", "\u0435"), rot13("FrkTnzr"), rot13("nff").replace("a", "@"), rot13("Xvyy Lbhefrys")]) {
+  assert.ok(sensitive(t, true).length, "missed " + rot13(t));
+}
+for (const t of "Scunthorpe assassin classes cocktail peacock analysis therapist grape Essex cucumber cumin document titles constitution raccoon Uranus cockpit heroine method retardant snigger spice monkeys skeletons hell damn kill die blood gun bomb zombie hoe booby 455 S.T.A.L.K.E.R. Q*bert".split(" ").concat("G A M E  O V E R", "sum = a * s * s")) {
+  assert.ok(!sensitive(t, true).length, "false alarm for " + t);
+}
+for (const code of [`-- ${word}`, `x = "a ${word}"`, `x = "${word.slice(0, 2)}" .. '${word.slice(2)}'`, `x = "${[...word].map(c => "\\" + c.charCodeAt()).join("")}"`,
+  `local ${word}er`, `x = [[\n${word}]]`, `-- \0${word}`]) no({ "kova.cart": cart, "m.lua": code }, /m.lua line [12]: strong swearing/);
+kova.readGame({ "kova.cart": cart, "m.lua": 'local cum, s = 1, "a55" -- a*s*s 455' });
+no({ "kova.cart": cart, "m.lua": "", "story.txt": word }, /story.txt line 1/);
+no({ "kova.cart": cart, "m.lua": "", [word + ".lua"]: "" }, /a file name/);
+no({ "kova.cart": cart, "m.lua": "\x1bLua" }, /compiled/);
+no({ "kova.cart": cart.replace('"T"', `"${word}"`), "m.lua": "" }, /sensitive/);
+no({ "kova.cart": cart.replace('"A"', '"a@b.com"'), "m.lua": "" }, /links or email/);
+assert.deepEqual(kova.readGame({ "kova.cart": cart, "m.lua": "", "a.png": "\x89PNG\0" }).pictures, ["a.png"]);
+const slow = Date.now();
+sensitive("s5$".repeat(37000), true);
+assert.ok(Date.now() - slow < 3000, "the word filter can be made to hang");
+for (const g of JSON.parse(read("games/index.json"))) kova.checkContent(kova.decode(JSON.parse(read(`games/${g.id}.json`)).files)).forEach(f => assert.fail(`game ${g.id}: ${f}`));
 // A new version needs its notes.
 const version = read("src/kova/version.txt").trim();
 assert.equal(read("changelog.md").match(/^## (\S+)/m)[1], version, "changelog.md does not start with this version");

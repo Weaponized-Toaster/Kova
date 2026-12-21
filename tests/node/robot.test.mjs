@@ -10,12 +10,12 @@ rmSync(work, { recursive: true, force: true });
 mkdirSync(work, { recursive: true });
 cpSync(root + "games", work + "games", { recursive: true });
 const read = p => readFileSync(work + p, "utf8");
-function robot(mode, login, body) {
-  writeFileSync(work + "event.json", JSON.stringify({ issue: { body, user: { login } } }));
+function robot(mode, login, body, title = "[Game] Fun") {
+  writeFileSync(work + "event.json", JSON.stringify({ issue: { title, body, user: { login } } }));
   writeFileSync(work + "out", "");
   execFileSync("node", [root + "tools/robot.mjs", mode], { cwd: work, stdio: "pipe",
     env: { ...process.env, KOVA_ROOT: work.replaceAll("\\", "/").replace(/\/$/, ""), GITHUB_EVENT_PATH: work + "event.json", GITHUB_OUTPUT: work + "out" } });
-  return { ok: read("out") === "ok=true\n", text: read("comment.md") };
+  return { ok: /^ok=true$/m.test(read("out")), blocked: /^blocked=true$/m.test(read("out")), text: read("comment.md") };
 }
 const game = (id, code, title = "Fun") => pack({ "kova.cart": `{ id = "${id}", title = "${title}", author = "@Al\`ice", main = "main.lua" }`, "main.lua": code }, "A <b>game</b>");
 
@@ -34,7 +34,19 @@ assert.equal(atob(JSON.parse(read("games/3.json")).files["main.lua"]), "three");
 for (const [who, body, why] of [["bob", await game("alice.fun", "x"), /someone else/], ["bob", await game("Kova.Snake", "x"), /someone else/],
   ["bob", await game("kova.new", "x"), /own games/], ["bob", "nothing here", /no game/], ["bob", null, /no game/]]) {
   r = robot("publish", who, body);
-  assert.ok(!r.ok && why.test(r.text), r.text);
+  assert.ok(!r.ok && !r.blocked && why.test(r.text), r.text);
 }
+// Sensitive content is blocked even with the approved label, and the public comment never repeats it.
+const word = atob("ZnVjaw=="), clean = await game("bob.new", "x");
+for (const [body, title, who = "bob"] of [[await game("bob.new", `-- ${word}`)], [await game("bob.new", "x", word)], [await game(`bob.${word}`, "x")],
+  [clean, `[Game] ${word}`], [clean, undefined, word], [await pack({ "kova.cart": "", [`../${word}`]: "" }, "")],
+  [await pack({ "kova.cart": '{ id = "a.b", title = "T", author = "A", main = "m.lua" }', "m.lua": "" }, word)]]) {
+  for (const mode of ["check", "publish"]) {
+    r = robot(mode, who, body, title);
+    assert.ok(!r.ok && r.blocked && !r.text.includes(word), r.text);
+  }
+}
+r = robot("check", "bob", await pack({ "kova.cart": '{ id = "a.b", title = "T", author = "A", main = "m.lua" }', "m.lua": "", "a.png": "\x89PNG" }, ""));
+assert.ok(r.ok && /Pictures can't be checked: `a.png`/.test(r.text), r.text);
 assert.equal(JSON.parse(read("games/index.json")).length, 4);
 console.log("robot checks: pass");

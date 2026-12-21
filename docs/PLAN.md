@@ -20,6 +20,7 @@ Decisions: games play on the monitor (an Advanced Monitor, or Tom's monitors thr
 | `src/kova/cart.lua` | Reads, writes and loads disks |
 | `src/kova/verify.lua`, `docs/kova.js` | The verifier, in Kova and on the website |
 | `src/kova/store.lua` | Downloads games by ID from `games/` |
+| `docs/words.js` | The sensitive words that shared games cannot have |
 | `tools/robot.mjs` | Checks and publishes shared games, on GitHub |
 | `src/kova/pad/main.lua` | Program installed on pocket computers |
 | `src/kova/carts/` | Games the console can write to blank disks |

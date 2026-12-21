@@ -1,6 +1,8 @@
 // Shared by the website and the submission robot (tools/robot.mjs): reading, checking and packing Kova games.
 // check() must find the same things as src/kova/verify.lua. tests/verify/cases.txt keeps the two in step.
 
+import { sensitive } from "./words.js";
+
 const FILES = "tries to use this computer's files", NET = "tries to use the internet", RUN = "tries to run other programs";
 const OUT = "tries to control other devices", CODE = "tries to load hidden code", AROUND = "tries to get around Kova's protection";
 const NAMES = new Map(Object.entries({
@@ -16,7 +18,7 @@ const HARMLESS_OS = new Set(["clock", "time", "date", "day", "epoch"]);
 export const toText = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return s; };
 export const toBytes = text => Uint8Array.from(text, c => c.charCodeAt(0));
 
-function tokens(src) {
+function tokens(src, comments) {
   const list = [];
   let at = 0, line = 1;
   const match = re => { re.lastIndex = at; const m = re.exec(src); return m; };
@@ -25,6 +27,7 @@ function tokens(src) {
     let kind = null, end, m;
     if ((m = match(/[ \t\n\v\f\r]+/y))) end = at + m[0].length;
     else if (src.startsWith("--", at)) {
+      if (comments) kind = "comment";
       if ((m = match(/--\[(=*)\[/y))) end = longEnd(m);
       else { end = src.indexOf("\n", at); if (end < 0) end = src.length; }
     } else if ((m = match(/\[(=*)\[/y))) { kind = "string"; end = longEnd(m); }
@@ -112,6 +115,52 @@ export function check(files) {
   return found;
 }
 
+const unescape = s => s.replace(/\\(\d{1,3}|x[0-9a-fA-F]{2}|z\s*|[^])/g, (_, c) =>
+  /^\d/.test(c) ? String.fromCharCode(+c & 255) : /^x./.test(c) ? String.fromCharCode(parseInt(c.slice(1), 16)) : c[0] === "z" ? "" : ({ n: "\n", t: "\t", r: "\r" })[c] ?? c);
+
+/** Sensitive content in a game's files, as lines to show. Never repeats the words themselves. */
+export function checkContent(files) {
+  const found = new Set();
+  for (const [name, data] of Object.entries(files)) {
+    if (sensitive(name, true).length) { found.add("a file name"); continue; }
+    if (data.startsWith("\x1bLua")) { found.add(`${name}: is compiled, so it cannot be checked`); continue; }
+    const look = (text, line) => { for (const f of sensitive(text)) found.add(`${name} line ${line + f.line - 1}: ${f.kind}`); };
+    if (!/\.(lua|cart)$/i.test(name)) {
+      if (!isPicture(data)) look(data, 1);
+      continue;
+    }
+    const list = tokens(data, true);
+    for (let i = 0; i < list.length; i++) {
+      const { kind, text, line } = list[i];
+      if (kind === "comment") look(text, line);
+      else if (kind === "name" && text.length > 4) look(text, line); // short ones are often just abbreviations
+      else if (kind === "string") {
+        const part = t => t[0] === "[" ? t.replace(/^\[=*\[|\]=*\]$/g, "") : unescape(t.slice(1, -1));
+        let whole = part(text);
+        while (list[i + 1]?.text === ".." && list[i + 2]?.kind === "string") whole += part(list[i += 2].text); // "a" .. "b"
+        if (/^[0-9a-f.# \n]*$/i.test(whole)) continue; // sprites and colours
+        if (whole.replace(/[^\x00-\x08\x0e-\x1f\x7f-\xff]/g, "").length * 4 > whole.length) continue; // packed data
+        look(whole, line);
+      }
+    }
+  }
+  return [...found];
+}
+const isPicture = data => /^(\x89PNG|\xff\xd8\xff|GIF8|BM|RIFF|OggS)/.test(data) || (data.includes("\0") && !data.startsWith("\x1bLua"));
+
+/** Throws if text that everyone sees, {what it is: text}, is sensitive or has a link or an email address. */
+export function checkPublic(texts) {
+  for (const [what, text] of Object.entries(texts)) {
+    if (!text) continue;
+    const kind = sensitive(text, true)[0]?.kind;
+    if (kind) throw new Blocked(`The ${what} has ${kind}. Games with sensitive content can't be shared.`);
+    if (what !== "id" && /https?:|www\.|discord\.|[\w.+-]+@[\w-]+\.\w|\w\.(com|net|org|gg|xyz|tv|ru)\b/i.test(text)) {
+      throw new Blocked(`The ${what} can't have links or email addresses.`);
+    }
+  }
+}
+export class Blocked extends Error {}
+
 /** Reads kova.cart: a Lua table of plain values. Throws an Error that says what is wrong. */
 export function readCart(src) {
   const list = tokens(src);
@@ -121,8 +170,7 @@ export function readCart(src) {
   const unquote = s => {
     if (s[0] === "[") return s.replace(/^\[(=*)\[\r?\n?/, "").replace(/\](=*)\]$/, "");
     if (s.length < 2 || s.at(-1) !== s[0]) bad();
-    return s.slice(1, -1).replace(/\\(\d{1,3}|x[0-9a-fA-F]{2}|[^])/g, (_, c) =>
-      /^\d/.test(c) ? String.fromCharCode(+c & 255) : /^x./.test(c) ? String.fromCharCode(parseInt(c.slice(1), 16)) : ({ n: "\n", t: "\t", r: "\r" })[c] ?? c);
+    return unescape(s.slice(1, -1));
   };
   const value = depth => {
     const t = list[i];
@@ -183,11 +231,16 @@ export function readGame(files) {
     if (!NAME.test(n) || n.includes("..") || n.length > 80) throw new Error(`The file name "${n}" is not allowed.`);
     if (/^startup(\.lua$|\/|$)/i.test(n)) throw new Error("A shared game cannot have a startup file, because it would run outside Kova's protection.");
   }
+  const content = checkContent(files);
+  if (content.length) {
+    throw new Blocked("This game has sensitive content, so it can't be shared: " + content.slice(0, 5).join(", ") + (content.length > 5 ? `, and ${content.length - 5} more` : "") + ".");
+  }
   const bytes = names.reduce((sum, n) => sum + files[n].length, 0);
   if (bytes > MOST_BYTES) throw new Error(`The game is ${Math.ceil(bytes / 1000)} KB. It can be at most ${MOST_BYTES / 1000} KB to fit on a floppy.`);
   const cart = readCart(files["kova.cart"]);
+  checkPublic({ title: cart.title, author: cart.author, id: cart.cart });
   if (!names.includes(cart.main)) throw new Error(`kova.cart says the game starts with ${cart.main}, but that file is missing.`);
-  return { ...cart, bytes, warnings: check(files) };
+  return { ...cart, bytes, warnings: check(files), pictures: names.filter(n => isPicture(files[n])) };
 }
 
 /* A submission is the game as compressed JSON in base64, inside a GitHub issue. */

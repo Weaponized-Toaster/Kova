@@ -1,4 +1,4 @@
-import { check, decode, pack, readGame, toText } from "./kova.js";
+import { check, checkContent, checkPublic, decode, pack, readGame, toText } from "./kova.js";
 
 const REPO = "Weaponized-Toaster/Kova";
 // Straight from the repository, so a new game shows up without rebuilding the website.
@@ -38,6 +38,9 @@ const verdict = warnings => warnings.length
 
 let games = [];
 
+// Published games were already checked. This catches words added to the list later.
+const clean = ({ title, author, description, owner }) => { try { checkPublic({ title, author, description, owner }); return true; } catch { return false; } };
+
 function show() {
   const want = $("search").value.trim().toLowerCase();
   const list = games.filter(g => [g.title, g.author, String(g.id)].some(s => s.toLowerCase().includes(want)));
@@ -65,6 +68,10 @@ async function details(game) {
     const answer = await fetch(`${GAMES}${game.id}.json`);
     if (!answer.ok) throw 0;
     const files = decode((await answer.json()).files);
+    if (checkContent(files).length) {
+      code.replaceChildren(el("p", { className: "warned" }, "Its files are hidden, because they have sensitive content."));
+      return;
+    }
     const pre = el("pre"), tabs = el("div", { className: "tabs" });
     for (const name of [game.main, ...Object.keys(files).filter(n => n !== game.main)]) {
       const b = el("button", { className: "button plain", type: "button" }, name);
@@ -85,7 +92,7 @@ $("search").oninput = show;
 try {
   const answer = await fetch(GAMES + "index.json");
   if (!answer.ok) throw 0;
-  games = (await answer.json()).reverse(); // newest first
+  games = (await answer.json()).filter(clean).reverse(); // newest first
   show();
 } catch { $("grid").replaceChildren(el("p", { className: "quiet" }, "The games could not be loaded. Try again in a minute.")); }
 
@@ -114,6 +121,8 @@ function offer(files, info) {
   const send = el("button", { className: "button", type: "button" }, "Continue on GitHub");
   const note = el("p", { className: "quiet" }, "You can look it over there before you send it. Everyone will be able to see the game's code.");
   send.onclick = async () => {
+    try { checkPublic({ description: about.value }); } catch (e) { note.textContent = e.message; note.className = "warned"; return; }
+    note.className = "quiet";
     const body = await pack(files, about.value);
     if (body.length > 65000) {
       note.textContent = "This game is too big to send through GitHub. Smaller pictures would help.";

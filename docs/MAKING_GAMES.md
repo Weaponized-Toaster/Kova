@@ -101,5 +101,9 @@ Kova also reads every game's files and warns players about code that tries to us
 compiled files, web addresses and `startup` files. Players can still go on. The website shows the same warnings when you share.
 Your own variables may have those names: `local shell = {}` is fine.
 
+Shared games can't have sensitive content: sexual or hateful words, strong swearing, self-harm or drugs. This covers the title,
+description, text, comments and names in the code. Links and email addresses can't be in the title, author or description, and
+compiled files can't be shared. The website says which line is the problem. Ordinary game violence is fine.
+
 A shared game can be up to 110 KB and 40 files, with a title of up to 19 characters. `kova.cart` needs an `id` that nobody else uses, and
 can only hold plain values. To update a shared game, share it again from the same GitHub account with the same `id`.

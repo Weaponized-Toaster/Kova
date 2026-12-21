@@ -19,4 +19,9 @@ Installer
 
 Type `reboot` when it is done. After that, updates come to you.
 
+## On the website
+
+Games with sexual or hateful content, strong swearing, self-harm or drugs can't be shared any more. The website says which line
+is the problem, so an honest mistake is easy to fix. Ordinary game violence is fine.
+
 All earlier changes are in [changelog.md](changelog.md).
