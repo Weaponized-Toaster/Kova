@@ -1,13 +1,18 @@
 -- Installs or updates Kova on this computer, then deletes itself.
+-- Kova also runs this to update itself, and passes { progress = function(done, total) }.
+local kova = ...
+if type(kova) ~= "table" then kova = nil end
 local BASE = "https://raw.githubusercontent.com/Weaponized-Toaster/Kova/main/"
 
 local function say(text, colour)
+  if kova then return end
   term.setTextColour(colour or colours.white)
   print(text)
   term.setTextColour(colours.white)
 end
 
 local function stop(text)
+  if kova then error(text .. " Nothing was changed.", 0) end
   say(text, colours.red)
   say("Nothing was changed. Run this again to retry.", colours.lightGrey)
   error()
@@ -35,10 +40,12 @@ local function checksum(data)
   return sum
 end
 
-term.clear()
-term.setCursorPos(1, 1)
+if not kova then
+  term.clear()
+  term.setCursorPos(1, 1)
+end
 say("KOVA INSTALLER", colours.cyan)
-print()
+say("")
 if pocket or turtle or not term.isColour() then stop("Kova needs an Advanced Computer.") end
 if not http then stop("Kova needs the internet, but HTTP is turned off in the CC: Tweaked settings.") end
 
@@ -54,6 +61,7 @@ if #files == 0 then stop("The file list from GitHub was empty.") end
 local _, row = term.getCursorPos()
 local width, done = term.getSize(), 0
 local function progress()
+  if kova then return kova.progress(done, #files) end
   term.setCursorPos(1, row)
   term.write("Downloading " .. done .. "/" .. #files)
   term.setCursorPos(1, row + 1)
@@ -84,8 +92,8 @@ local function worker()
   end
 end
 parallel.waitForAll(worker, worker, worker, worker)
-term.setCursorPos(1, row + 2)
-print()
+if not kova then term.setCursorPos(1, row + 2) end
+say("")
 if problem then stop(problem) end
 
 local needed = 0
@@ -117,6 +125,7 @@ end
 for _, file in ipairs(files) do
   local f, why = fs.open("/" .. file.path, "wb")
   if not f then
+    if kova then error("Could not write " .. file.path .. ". Kova is only partly updated. Try again.", 0) end
     say("Could not write " .. file.path .. ": " .. tostring(why), colours.red)
     say("Kova is only partly installed. Run this again.", colours.red)
     error()
@@ -125,10 +134,12 @@ for _, file in ipairs(files) do
   f.close()
 end
 
+if kova then return end -- the running program is Kova itself, so do not delete it
+
 -- With "wget run" there is no file to delete.
 local me = "/" .. shell.getRunningProgram()
 if not fs.isReadOnly(me) then fs.delete(me) end
 
 say("Kova is installed!", colours.lime)
-print()
+say("")
 say("Now reboot: type reboot, or hold Ctrl+R.", colours.cyan)

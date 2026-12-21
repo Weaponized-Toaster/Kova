@@ -20,7 +20,8 @@ Installer
 The installer downloads Kova, puts everything in place and deletes itself. Then type `reboot`.
 If the computer already had a `startup` file, it is kept as `old_startup.lua`.
 
-To **update**, hold Ctrl+T to leave Kova and run the same two commands. Settings and cartridges are kept.
+**Updates:** when Kova starts and there is a newer version, it asks on the monitor whether to update. Settings and cartridges are kept.
+Versions before 1.7 cannot do this yet: hold Ctrl+T to leave Kova and run the same two commands.
 
 ## Build
 

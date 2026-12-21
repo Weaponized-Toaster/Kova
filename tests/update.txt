@@ -1,0 +1,41 @@
+# Updating from the monitor: website older, LATER, a damaged download, then a real update that restarts into the new version
+monitor 4 3
+drive
+speaker
+on
+until mon INSERT  .  PLAY
+until mon Put a floppy
+absent mon is out
+restart
+until mon INSERT  .  PLAY
+until mon Kova 99.1 is out
+wait 6
+shot update_ask
+key 88
+keyup 88
+until mon Put a floppy
+restart
+until mon Kova 99.1 is out
+key 32
+keyup 32
+until mon Nothing was changed
+wait 6
+shot update_failed
+file computer/kova/main.lua
+key 32
+keyup 32
+until mon Put a floppy
+restart
+until mon Kova 99.1 is out
+insert floppy
+wait 3
+key 32
+keyup 32
+until mon Keep the computer on
+shot update_busy
+until mon Restarting
+until term KOVA 99.1
+until mon INSERT  .  PLAY
+until mon Choose a game to write
+file computer/kova/main.lua
+file computer/old_startup.lua absent

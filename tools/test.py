@@ -37,12 +37,13 @@ def classpath():
 
 
 def main():
+    sys.stdout.reconfigure(errors="replace")
     manifest.write()
     subprocess.run(["node", ROOT / "tools/robot.mjs", "own"], check=True)  # keeps Kova's games on the website up to date
     cp, out = classpath(), CACHE / "classes"
     out.mkdir(parents=True, exist_ok=True)
     subprocess.run(["javac", "-nowarn", "-proc:none", "-cp", cp, "-sourcepath", str(TOM / "src"), "-d", str(out), str(ROOT / "tools/emu/Emu.java")], check=True)
-    names = sys.argv[1:] or sorted(p.stem for p in (ROOT / "tests").glob("*.txt") if p.stem != "online")
+    names = sys.argv[1:] or sorted(p.stem for p in (ROOT / "tests").glob("*.txt") if not p.stem.startswith("online"))
 
     def run(name):
         work = CACHE / "work" / name
@@ -51,7 +52,7 @@ def main():
         shutil.copytree(ROOT / "src/kova/carts/snake", work / "snakecart")
         shutil.copytree(ROOT / "src/kova/carts/tunnel", work / "tunnel")
         shutil.copytree(ROOT / "games", work / "games")
-        if name == "install":
+        if name in ("install", "update", "gpuupdate"):
             shutil.copytree(ROOT / "src", work / "computer/server/src")
             for file in ("Installer.lua", "files.txt"):
                 shutil.copy(ROOT / file, work / "computer/server")

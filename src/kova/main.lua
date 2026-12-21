@@ -7,7 +7,8 @@ local cart = require "cart"
 local verify = require "verify"
 local store = require "store"
 
-local VERSION = "1.6"
+local newVersion = ... -- from startup.lua, if there is one
+local VERSION = (cart.readFile("/kova/version.txt") or "?"):gsub("%s", "")
 local FRAME = 0.05
 local DATA = "/kova_data"
 
@@ -237,7 +238,7 @@ local function wrap(message, width)
   return lines
 end
 
--- text: a string, or a list of them. items: buttons, the first of which B also presses.
+-- text: a string, or a list of them. items: buttons. B presses the first, or the one numbered items.back.
 function screens.message(title, text, colour, items)
   local lines = {}
   for _, part in ipairs(type(text) == "table" and text or { tostring(text) }) do
@@ -245,9 +246,9 @@ function screens.message(title, text, colour, items)
   end
   local m = menu(items or { { "OK", goHome } })
   return {
-    media = items ~= nil, -- a question about the disk goes away with it
+    media = items ~= nil and not items.stay, -- a question about the disk goes away with it
     update = function()
-      if input.pressed("b") then sound.play(BACK) return m.items[1][2]() end
+      if input.pressed("b") then sound.play(BACK) return m.items[items and items.back or 1][2]() end
       return m.update()
     end,
     draw = function()
@@ -260,6 +261,48 @@ function screens.message(title, text, colour, items)
   }
 end
 
+---------------------------------------------------------------- updating
+
+-- Runs the newest installer, which checks every download before it changes anything.
+local function update()
+  local function show(done, total)
+    gfx.clear(BLACK)
+    header()
+    gfx.printCentre("UPDATING", 39, WHITE, 2)
+    gfx.rect(30, 57, 98, 6, NAVY)
+    gfx.rect(30, 57, math.floor(49 * done / total) * 2, 6, CYAN)
+    gfx.textCentre(done < total and "Keep the computer on" or "Done! Restarting", 24, SILVER)
+    pcall(gfx.present)
+  end
+  sound.stopAll()
+  show(0, 1)
+  local ok, err = pcall(function()
+    local response = assert(http.get({ url = "https://raw.githubusercontent.com/Weaponized-Toaster/Kova/main/Installer.lua", timeout = 15 }))
+    local code = response.readAll()
+    response.close()
+    assert(load(code, "@Installer", "t", _ENV))({ progress = show })
+  end)
+  if ok then
+    show(1, 1)
+    sleep(1)
+    os.reboot()
+  end
+  -- Anything could have been plugged in or let go of meanwhile.
+  app.rescan = true
+  findScreen()
+  input.flush()
+  sound.play(ERROR)
+  open(screens.message("UPDATE FAILED", { tostring(err), "You can keep playing. Kova asks again the next time it starts." }, RED))
+end
+
+local function afterBoot()
+  goHome()
+  if not newVersion then return end
+  open(screens.message("UPDATE KOVA?", { "Kova " .. newVersion .. " is out. You have " .. VERSION .. ".", "", "Your settings and cartridges are kept." }, CYAN,
+    { { "UPDATE", update }, { "LATER", goHome }, back = 2, stay = true }))
+  newVersion = nil
+end
+
 ---------------------------------------------------------------- boot
 
 function screens.boot()
@@ -269,7 +312,7 @@ function screens.boot()
     update = function()
       if frame == 6 then sound.play(JINGLE) end
       frame = frame + 1
-      if frame > 55 or #input.presses() > 0 or input.touch() then goHome() end
+      if frame > 55 or #input.presses() > 0 or input.touch() then afterBoot() end
     end,
     draw = function()
       gfx.clear(BLACK)

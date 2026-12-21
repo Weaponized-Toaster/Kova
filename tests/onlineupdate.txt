@@ -1,0 +1,15 @@
+# An old Kova updates itself from GitHub. Only runs when asked for by name.
+http
+monitor 4 3
+drive
+speaker
+on
+wait 100
+until mon INSERT  .  PLAY
+until mon You have 1.0
+key 32
+keyup 32
+wait 200
+until mon Put a floppy
+absent mon You have 1.0
+absent term KOVA 1.0
