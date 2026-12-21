@@ -1,0 +1,44 @@
+# Changelog
+
+Every version of Kova, newest first. For more about the newest one, see [latest.md](latest.md).
+
+## 1.7
+- Kova looks for a newer version when it starts, and asks on the monitor whether to update
+
+## 1.6
+- Game IDs can be any length
+- Snake is now game 1 and Tunnel Runner is game 2
+
+## 1.5
+- [Website](https://weaponized-toaster.github.io/Kova/) for finding and sharing games
+- Install New Game: type a game's ID to put it on a blank floppy
+- Delete Game: makes a cartridge blank again
+- Verifier: checks every game and warns about anything that could be malicious
+- A cartridge's info and save files can no longer run code
+
+## 1.4
+- New game: Tunnel Runner, in 3D
+- Animations for inserting and ejecting cartridges, starting games, changing screens and moving through menus
+- `Installer.lua`, which installs Kova from GitHub
+
+## 1.3
+- Games can use any key and typed text, not just seven buttons
+- Games can choose their own pause key
+- Snake and the menus show real key names, such as SPACE instead of A
+- Fixed: letting go of one key stopped you while another key for the same direction was still held
+
+## 1.2
+- Plays on Tom's Peripherals GPU monitors, as well as Advanced Monitors
+- Games can use full-colour pixels, pictures and 3D on a GPU screen
+- Tom's Peripherals ported to Minecraft 26.3
+- Kova Keyboard: a wired modem now fits underneath
+
+## 1.1
+- Kova Keyboard mod: a keyboard block that leaves your view of the monitor clear
+
+## 1.0
+- First version
+- Home screen, settings, pause menu and sound
+- Games on floppy disk cartridges, which keep their own saves
+- First game: Snake
+- Play with a pocket computer, a pressure plate floor mat or the computer's own keyboard

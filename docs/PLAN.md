@@ -11,7 +11,7 @@ Decisions: games play on the monitor (an Advanced Monitor, or Tom's monitors thr
 | File | Job |
 |---|---|
 | `src/startup.lua` | Starts Kova at boot, and looks for a newer version |
-| `src/kova/version.txt` | The version. Raise it to offer an update to everyone |
+| `src/kova/version.txt` | The version. Raise it to offer an update to everyone, and describe the update in `changelog.md` and `latest.md` |
 | `src/kova/main.lua` | Main loop, home screen, settings, pause and crash screens |
 | `src/kova/gfx.lua`, `font.lua` | 158x114 pixel graphics |
 | `src/kova/gpu.lua` | Shows the same picture on a GPU screen, and gives cartridges `k.gpu` |

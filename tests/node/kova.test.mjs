@@ -30,4 +30,8 @@ no({ "kova.cart": "{ id = f() }", "m.lua": "" }, /line 1/);
 no({ "kova.cart": cart.replace('"T"', '"<this title is much too long>"'), "m.lua": "" }, /at most 19/);
 await assert.rejects(kova.unpack("nothing"), /no game/);
 await assert.rejects(kova.unpack("```kova-game\nAAAA\n```"), /damaged/);
+// A new version needs its notes.
+const version = read("src/kova/version.txt").trim();
+assert.equal(read("changelog.md").match(/^## (\S+)/m)[1], version, "changelog.md does not start with this version");
+assert.ok(read("latest.md").startsWith(`# Kova ${version}`), "latest.md is about another version");
 console.log("website checks: pass");
