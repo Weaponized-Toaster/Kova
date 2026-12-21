@@ -2,6 +2,13 @@
 
 Every version of Kova, newest first. For more about the newest one, see [latest.md](latest.md).
 
+## 1.8
+- Kova Dev: a version of Kova for making games, installed with `Installer dev`
+- Code editor with Lua colours, mistakes shown while typing, undo, find, and hints for Kova's functions
+- Play your game with F5, on the monitor and in the computer's window
+- Start from an empty game, Snake, Tunnel Runner or any cartridge
+- Write your game to a floppy, and check it for warnings
+
 ## 1.7
 - Kova looks for a newer version when it starts, and asks on the monitor whether to update
 - Website: separate pages, and every game has its own

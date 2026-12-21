@@ -1,0 +1,86 @@
+# Kova Dev: make a game, play it, fix a mistake, crash, put it on a disk
+monitor 4 3
+drive
+speaker
+on
+until mon INSERT  .  PLAY
+until term Your games
+until mon Put a floppy
+tshot dev_home
+# New game > An empty game > title > author
+tap 257
+until term Start with
+tshot dev_start
+tap 257
+until term What is it called?
+type My-Game With A Long Name
+tap 257
+until term at most 19
+tshot dev_ask
+tap 259 259 259 259 259 259 259 259 259 259 259 259 259 259 259 259 259
+tap 257
+until term Who are you?
+type Al
+tap 257
+until term A new Kova game
+has computer/kova_games/My-Game/kova.cart id = "al.mygame"
+wait 20
+tshot dev_editor
+# play it: the monitor and the computer both show it, and keys go to the game
+tap 294
+until mon Move with
+wait 5
+tshot dev_playing
+shot dev_playing_monitor
+key 262
+wait 20
+keyup 262
+wait 3
+tshot dev_playing2
+notes
+tap 294
+until term A new Kova game
+until mon Put a floppy
+# a mistake is pointed out, saved, and stops F5
+tap 341+269
+tap 257
+type xx = = 2
+until term Line 2
+wait 15
+tshot dev_mistake
+has computer/kova_games/My-Game/main.lua xx = = 2
+tap 294
+wait 5
+absent mon Move with
+tap 341+90 341+90 341+90 341+90 341+90 341+90
+wait 25
+hasnt computer/kova_games/My-Game/main.lua xx
+absent term Line 2
+# a crash while playing leads back to its line
+tap 341+70
+type g.clear(15)
+tap 257
+tap 262
+tap 257
+type nothing.at = 1
+wait 15
+tap 294
+until term nothing
+until mon attempt to index
+wait 2
+tshot dev_crash
+tap 341+90 341+90 341+90 341+90
+wait 15
+# word completion, copy and paste
+tap 341+269
+tap 257
+type -- g.printC
+until term g.printCentre(string
+tap 258
+wait 15
+has computer/kova_games/My-Game/main.lua -- g.printCentre
+tap 341+88
+paste hello
+wait 15
+hasnt computer/kova_games/My-Game/main.lua hello
+has computer/kova_games/My-Game/main.lua -- g.printCentre

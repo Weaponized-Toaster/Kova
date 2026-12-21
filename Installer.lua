@@ -1,7 +1,11 @@
 -- Installs or updates Kova on this computer, then deletes itself.
--- Kova also runs this to update itself, and passes { progress = function(done, total) }.
-local kova = ...
-if type(kova) ~= "table" then kova = nil end
+--   Installer        Kova, for playing games
+--   Installer dev    Kova Dev, for making them too
+-- Kova also runs this to update itself, and passes { progress = function(done, total), dev = true or nil }.
+local option = ...
+local kova = type(option) == "table" and option or nil
+local dev
+if kova then dev = kova.dev else dev = option and option:lower() == "dev" end
 local BASE = "https://raw.githubusercontent.com/Weaponized-Toaster/Kova/main/"
 
 local function say(text, colour)
@@ -47,15 +51,22 @@ end
 say("KOVA INSTALLER", colours.cyan)
 say("")
 if pocket or turtle or not term.isColour() then stop("Kova needs an Advanced Computer.") end
+if option and not kova and not dev then stop("There is no \"" .. option .. "\" version. Use: Installer dev") end
 if not http then stop("Kova needs the internet, but HTTP is turned off in the CC: Tweaked settings.") end
 
-local list, err = download("files.txt")
-if not list then stop("Could not reach GitHub: " .. tostring(err)) end
+-- What Kova Dev adds comes first, because the files that start Kova must be written last.
 local files = {}
-for sum, size, path in list:gmatch("(%d+) (%d+) ([^\r\n]+)") do
-  files[#files + 1] = { sum = tonumber(sum), size = tonumber(size), path = path }
+local function addList(folder, target)
+  local list, err = download(folder == "src/" and "files.txt" or folder .. "files.txt")
+  if not list then stop("Could not reach GitHub: " .. tostring(err)) end
+  local before = #files
+  for sum, size, path in list:gmatch("(%d+) (%d+) ([^\r\n]+)") do
+    files[#files + 1] = { sum = tonumber(sum), size = tonumber(size), from = folder .. path, path = target .. path }
+  end
+  if #files == before then stop("The file list from GitHub was empty.") end
 end
-if #files == 0 then stop("The file list from GitHub was empty.") end
+if dev then addList("dev/", "kova/dev/") end
+addList("src/", "")
 
 -- Everything is downloaded and checked before anything is written.
 local _, row = term.getCursorPos()
@@ -80,7 +91,7 @@ local function worker()
     if not file then return end
     file.taken = true
     local why
-    file.data, why = download("src/" .. file.path)
+    file.data, why = download(file.from)
     if not file.data then
       problem = "Could not download " .. file.path .. ": " .. tostring(why)
     elseif #file.data ~= file.size or checksum(file.data) ~= file.sum then
@@ -122,6 +133,9 @@ for _, name in ipairs { "startup", "startup.lua" } do
   end
 end
 
+-- Installing plain Kova takes the editor away again. Games in /kova_games stay.
+if not dev and fs.exists("/kova/dev") then fs.delete("/kova/dev") end
+
 for _, file in ipairs(files) do
   local f, why = fs.open("/" .. file.path, "wb")
   if not f then
@@ -140,6 +154,6 @@ if kova then return end -- the running program is Kova itself, so do not delete 
 local me = "/" .. shell.getRunningProgram()
 if not fs.isReadOnly(me) then fs.delete(me) end
 
-say("Kova is installed!", colours.lime)
+say(dev and "Kova Dev is installed!" or "Kova is installed!", colours.lime)
 say("")
 say("Now reboot: type reboot, or hold Ctrl+R.", colours.cyan)

@@ -7,4 +7,5 @@ wait 60
 until term INSTALL PASS
 tshot installer
 until mon Put a floppy
+until term Your games
 file computer/Installer.lua absent

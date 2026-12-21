@@ -53,8 +53,11 @@ def main():
         shutil.copytree(ROOT / "src/kova/carts/snake", work / "snakecart")
         shutil.copytree(ROOT / "src/kova/carts/tunnel", work / "tunnel")
         shutil.copytree(ROOT / "games", work / "games")
+        if name.startswith("dev"):
+            shutil.copytree(ROOT / "dev", work / "computer/kova/dev")
         if name in ("install", "update", "gpuupdate"):
             shutil.copytree(ROOT / "src", work / "computer/server/src")
+            shutil.copytree(ROOT / "dev", work / "computer/server/dev")
             for file in ("Installer.lua", "files.txt"):
                 shutil.copy(ROOT / file, work / "computer/server")
         if name == "verify":

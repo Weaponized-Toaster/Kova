@@ -176,6 +176,9 @@ end
 
 function gfx.textCentre(str, cy, c) gfx.text(str, floor((CW - #str) / 2), cy, c) end
 
+-- The picture as it is now, for the development version.
+function gfx.picture() return buf, textChar, textColour, palette end
+
 -- On a monitor, characters 128-159 are 2x3 block patterns: each cell holds six pixels but only two colours.
 local T, F, B = {}, {}, {}
 function gfx.present()

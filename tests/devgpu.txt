@@ -1,0 +1,35 @@
+# Kova Dev with a GPU wall: Tunnel Runner's 3D part is only on the wall. Quitting from the pause menu goes back to the code.
+gpu 5 4
+drive
+on
+until gpu Put a floppy
+until term Your games
+tap 257
+until term A copy of Tunnel
+tap 264 264 257
+until term Tunnel Runner
+tap 257
+until term Who are you?
+type Al
+tap 257
+until term -- Tunnel Runner for Kova
+tap 294
+until term is on the
+wait 20
+tap 32
+wait 40
+tshot devgpu_play
+gpushot devgpu_wall
+perfreset
+wait 60
+perf
+tap 257
+wait 5
+tshot devgpu_pause
+tap 263 32
+until term -- Tunnel Runner for Kova
+until gpu Put a floppy
+# the update question also shows here
+terminate
+wait 5
+absent term Tunnel

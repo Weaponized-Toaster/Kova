@@ -22,10 +22,12 @@ Decisions: games play on the monitor (an Advanced Monitor, or Tom's monitors thr
 | `src/kova/store.lua` | Downloads games by ID from `games/` |
 | `docs/words.js` | The sensitive words that shared games cannot have |
 | `tools/robot.mjs` | Checks and publishes shared games, on GitHub |
+| `dev/main.lua`, `ui.lua` | Kova Dev, installed as `/kova/dev`. Kova's main loop gives it every event first |
+| `dev/text.lua`, `hints.lua` | Its text editor, and what it knows about `k` and `g` |
 | `src/kova/pad/main.lua` | Program installed on pocket computers |
 | `src/kova/carts/` | Games the console can write to blank disks |
 | `tools/test.py` | Tests on the real CC:T engine, outside Minecraft |
-| `tests/ingame/run.py` | Plays Kova on both kinds of screen in real Minecraft, on a copy of the world |
-| `Installer.lua` | Installs the published version on any computer, using `files.txt` |
-| `tools/manifest.py` | Writes `files.txt`. Runs with every `tools/test.py`, so test before pushing |
+| `tests/ingame/run.py` | Plays Kova on both kinds of screen in real Minecraft, on a copy of the world. With `dev`, makes a game in Kova Dev |
+| `Installer.lua` | Installs the published version on any computer, using `files.txt` and, for Kova Dev, `dev/files.txt` |
+| `tools/manifest.py` | Writes both lists. Runs with every `tools/test.py`, so test before pushing |
 | `tools/deploy.py` | Installs to computer 0 |

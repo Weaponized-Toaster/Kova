@@ -9,6 +9,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 public final class AutoTest implements ClientModInitializer {
     static final BlockPos COMPUTER = new BlockPos(-90, 103, 15), GPU = COMPUTER.above(), WALL = GPU.west();
     static final BlockPos KEYBOARD = COMPUTER.west(), DRIVE = COMPUTER.north();
-    static final int W = 26, ENTER = 40, ESC = 41, SPACE = 44;
+    static final int W = 26, ENTER = 40, ESC = 41, SPACE = 44, F5 = 62, D = 7, S = 22;
     final Minecraft mc = Minecraft.getInstance();
     int tick = -1;
 
@@ -39,6 +40,7 @@ public final class AutoTest implements ClientModInitializer {
 
     static void check(String what, boolean ok) { System.out.println("KOVATEST " + (ok ? "ok " : "FAIL ") + what); }
     void tap(int key) { for (int action = 1; action >= 0; action--) mc.keyboardHandler.keyPress(mc.getWindow().handle(), action, new KeyEvent(key, 0, 0)); }
+    void hold(int key, int action) { mc.keyboardHandler.keyPress(mc.getWindow().handle(), action, new KeyEvent(key, 0, 0)); }
     void use(BlockPos pos, Direction side, Vec3 at) { mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(at, side, pos, false)); }
     void shot(String name) { Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, c -> { }); }
     void server(java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> action) {
@@ -81,7 +83,52 @@ public final class AutoTest implements ClientModInitializer {
         });
     }
 
+    void type(String text) { for (char c : text.toCharArray()) mc.keyboardHandler.charTyped(mc.getWindow().handle(), new CharacterEvent(c)); }
+
+    /** Makes a game with Kova Dev, on the computer's own screen. */
+    void stepDev() {
+        switch (tick) {
+            case 20 -> {
+                server(p -> {
+                    p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                    p.getAbilities().flying = true;
+                    p.onUpdateAbilities();
+                    clearAndBuildMonitor(p);
+                    p.level().setBlockAndUpdate(KEYBOARD, KovaKeyboard.block.defaultBlockState()
+                        .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+                    p.teleportTo(p.level(), -94.8, 104.2, 17.5, java.util.Set.of(), -90, 0, true);
+                });
+                wall(false);
+                disk(0);
+            }
+            case 120 -> use(COMPUTER, Direction.UP, Vec3.atCenterOf(COMPUTER));
+            case 135 -> { check("the computer opens", mc.gui.screen() != null); shot("dev1_home"); tap(ENTER); }
+            case 140 -> tap(ENTER);
+            case 145 -> { type("Real Game"); tap(ENTER); }
+            case 150 -> { type("Tester"); tap(ENTER); }
+            case 160 -> { tap(ENTER); type("-- typed in game"); }
+            case 185 -> { shot("dev2_editor"); tap(F5); }
+            case 188 -> hold(D, 1);
+            case 205 -> { shot("dev3_playing"); hold(D, 0); tap(ESC); check("Esc closes it", mc.gui.screen() == null); }
+            case 215 -> { shot("dev4_monitor"); use(KEYBOARD, Direction.UP, Vec3.atCenterOf(KEYBOARD)); }
+            case 225 -> hold(S, 1);
+            case 240 -> { hold(S, 0); shot("dev5_keyboard"); tap(ESC); }
+            case 250 -> use(COMPUTER, Direction.UP, Vec3.atCenterOf(COMPUTER));
+            case 265 -> tap(F5);
+            case 275 -> {
+                try {
+                    var file = mc.gameDirectory.toPath().resolve("extra.lua");
+                    java.nio.file.Files.writeString(file, "return 5");
+                    mc.gui.screen().onFilesDrop(java.util.List.of(file));
+                } catch (java.io.IOException e) { throw new RuntimeException(e); }
+            }
+            case 300 -> { shot("dev6_dropped"); tap(ESC); System.out.println("KOVATEST done"); mc.stop(); }
+            default -> { }
+        }
+    }
+
     void step() {
+        if ("dev".equals(System.getenv("KOVA_TEST"))) { stepDev(); return; }
         switch (tick) {
             case 20 -> {
                 server(p -> {

@@ -1,0 +1,9 @@
+# Installs the published Kova Dev from GitHub, the way a player does. Only runs when asked for by name.
+http
+monitor 4 3
+on
+wait 400
+until term Kova Dev is installed!
+restart
+until term Your games
+until mon Place a disk drive

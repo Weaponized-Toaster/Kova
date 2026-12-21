@@ -1,4 +1,4 @@
-"""Write files.txt, the list of files that Installer.lua downloads, and give the website's files their version.
+"""Write files.txt and dev/files.txt, the lists of files that Installer.lua downloads, and give the website's files their version.
 tools/test.py does this on every run."""
 import hashlib
 import re
@@ -16,12 +16,17 @@ def checksum(data):
 
 
 def write():
-    src, lines = ROOT / "src", []
-    for path in sorted((p for p in src.rglob("*") if p.is_file()), key=lambda p: (ORDER.get(p.name, 0), p.as_posix())):
+    listing(ROOT / "src", ROOT / "files.txt")
+    listing(ROOT / "dev", ROOT / "dev/files.txt")
+
+
+def listing(src, out):
+    lines = []
+    for path in sorted((p for p in src.rglob("*") if p.is_file() and p != out), key=lambda p: (ORDER.get(p.name, 0), p.as_posix())):
         data = path.read_bytes()
         assert b"\r" not in data, f"{path} has Windows line endings, which GitHub would change"
         lines.append(f"{checksum(data)} {len(data)} {path.relative_to(src).as_posix()}\n")
-    (ROOT / "files.txt").write_text("".join(lines), encoding="utf-8", newline="\n")
+    out.write_text("".join(lines), encoding="utf-8", newline="\n")
 
 
 def version_site():

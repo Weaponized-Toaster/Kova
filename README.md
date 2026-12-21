@@ -20,6 +20,8 @@ Installer
 The installer downloads Kova, puts everything in place and deletes itself. Then type `reboot`.
 If the computer already had a `startup` file, it is kept as `old_startup.lua`.
 
+**Want to make games too?** Run `Installer dev` instead of `Installer`. That adds [Kova Dev](docs/KOVA_DEV.md), a code editor.
+
 **Updates:** when Kova starts and there is a newer version, it asks on the monitor whether to update. Settings and cartridges are kept.
 Versions before 1.7 cannot do this yet: hold Ctrl+T to leave Kova and run the same two commands.
 
@@ -69,7 +71,7 @@ anything suspicious. Playing it anyway is up to you.
 - **Snake**
 - **Tunnel Runner:** 3D, on both kinds of screen.
 
-Want to make your own? See [Making games](docs/MAKING_GAMES.md).
+Want to make your own? Use [Kova Dev](docs/KOVA_DEV.md), and see [Making games](docs/MAKING_GAMES.md) for what a game can do.
 
 ## Running the website
 

@@ -4,14 +4,14 @@
 2757923048 410 kova/carts/tunnel/kova.cart
 2287544617 17532 kova/carts/tunnel/main.lua
 676684068 1032 kova/font.lua
-2462389092 6588 kova/gfx.lua
+2266427518 6716 kova/gfx.lua
 397068153 11810 kova/gpu.lua
 490867372 6903 kova/input.lua
 1611093193 416 kova/keymap.lua
-3415296639 33760 kova/main.lua
+802713180 34988 kova/main.lua
 1476030573 2708 kova/pad/main.lua
 2443584267 1210 kova/sound.lua
 812564820 3322 kova/store.lua
 4255791489 7120 kova/verify.lua
 2768851178 838 startup.lua
-1505680 4 kova/version.txt
+1505711 4 kova/version.txt

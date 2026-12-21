@@ -1,0 +1,115 @@
+# Kova Dev: copy Snake, manage files, and make cartridges. The first part has no monitor.
+drive
+speaker
+on
+until term Your games
+tap 257
+until term A copy of Snake
+tap 264 257
+until term Snake Copy
+tap 257
+until term Who are you?
+type Al
+tap 257
+until term -- Snake for Kova
+has computer/kova_games/Snake%20Copy/main.lua Snake
+tap 294
+wait 10
+until term WALLS
+tshot devdisk_nomonitor
+tap 32
+wait 30
+tap 294
+until term -- Snake for Kova
+monitor 4 3
+until mon Put a floppy
+# files, by mouse: new, rename, delete
+click 14 1
+until term New file
+tshot devdisk_files
+click 6 6
+until term What is the file called?
+type ../bad.lua
+tap 257
+until term can't be used
+tap 259 259 259 259 259 259 259 259 259 259
+type lib/extra.lua
+click 4 10
+until term 1:1
+type return 5
+wait 10
+wait 15
+has computer/kova_games/Snake%20Copy/lib/extra.lua return 5
+click 14 1
+until term lib/extra.lua
+click 48 5
+until term Rename
+tap 264 257
+until term Rename lib/extra.lua
+tap 259 259 259 259
+type 2.lua
+tap 257
+until term lib/extra2.lua
+tap 264 258
+until term Edit
+tap 264 264 257
+until term Delete lib/extra2.lua?
+tap 264 257
+until term New file
+absent term extra2
+click 2 1
+until term -- Snake for Kova
+# the disk
+click 38 1
+until term Put a blank floppy
+click 2 1
+insert floppy
+until mon Choose a game
+click 38 1
+until term on the blank disk
+tshot devdisk_disk
+tap 257
+until term is on the cartridge
+until mon by Al
+file floppy/main.lua
+file floppy/lib/extra2.lua absent
+has floppy/kova.cart al.snakecopy
+tap 257
+until term -- Snake for Kova
+# updating keeps the save; another game asks first
+eject
+wait 10
+file floppy/save.dat absent
+insert floppy
+until mon by Al
+click 38 1
+until term already has this game
+tap 257
+until term is on the cartridge
+tap 257
+eject
+wait 5
+insert snakecart
+until mon by Kova
+click 38 1
+until term The disk in the drive has Snake
+tap 257
+until term Replace Snake?
+tap 257
+until term -- Snake for Kova
+has snakecart/kova.cart kova.snake
+click 38 1
+until term Safety check: nothing
+tap 264 264 257
+until term 3. Drop the Snake Copy
+tshot devdisk_share
+tap 257
+# back home, delete the game
+click 2 1
+click 2 1
+until term Your games
+tap 264 258
+until term Delete Snake Copy?
+tap 264 257
+until term New game
+absent term Snake Copy

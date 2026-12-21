@@ -7,6 +7,8 @@ local cart = require "cart"
 local verify = require "verify"
 local store = require "store"
 
+-- The development version has an editor, which takes over the computer's own screen. See dev/main.lua.
+local studio = fs.exists("/kova/dev/main.lua") and require "dev.main"
 local newVersion = ... -- from startup.lua, if there is one
 local VERSION = (cart.readFile("/kova/version.txt") or "?"):gsub("%s", "")
 local FRAME = 0.05
@@ -55,10 +57,12 @@ local screens = {}
 local current
 
 local function go(screen)
+  local project = current and current.project
   app.wipe = nil
   input.setPauseKey(nil)
   current = screen
   input.flush()
+  if project and not screen.project then studio.stopped() end
 end
 
 -- Like go, but the new screen opens up from the middle.
@@ -79,6 +83,7 @@ end
 -- Status on the computer's own screen; games only appear on the monitor.
 local lastStatus
 local function status()
+  if studio then return studio.draw() end
   local line = monitorProblem or (gpu.name() and gpu.describe() or "Playing on the monitor.")
   local key = line .. tostring(app.keyboard) .. input.padCount() .. tostring(input.hasMat()) .. tostring(sound.hasSpeaker())
   if key == lastStatus then return end
@@ -273,6 +278,7 @@ local function update()
     gfx.rect(30, 57, math.floor(49 * done / total) * 2, 6, CYAN)
     gfx.textCentre(done < total and "Keep the computer on" or "Done! Restarting", 24, SILVER)
     pcall(gfx.present)
+    if studio then studio.updating(done, total) end
   end
   sound.stopAll()
   show(0, 1)
@@ -280,7 +286,7 @@ local function update()
     local response = assert(http.get({ url = "https://raw.githubusercontent.com/Weaponized-Toaster/Kova/main/Installer.lua", timeout = 15 }))
     local code = response.readAll()
     response.close()
-    assert(load(code, "@Installer", "t", _ENV))({ progress = show })
+    assert(load(code, "@Installer", "t", _ENV))({ progress = show, dev = studio and true })
   end)
   if ok then
     show(1, 1)
@@ -744,9 +750,11 @@ local function guard(fn, ...)
   if not fn then return true end
   local ok, err = pcall(fn, ...)
   if ok then return true end
+  local project = current.project
   goHome()
   sound.play(ERROR)
   open(screens.message("GAME CRASHED", err, RED))
+  if project then studio.crashed(err) end
   return false
 end
 
@@ -771,7 +779,7 @@ function screens.play(media)
       load = function() return cart.readTable(savePath) end,
       save = function(data)
         -- With the disk gone, this path would be on the computer itself.
-        if not fs.exists(media.path) or fs.getDrive(media.path) == "hdd" then return false end
+        if not media.project and (not fs.exists(media.path) or fs.getDrive(media.path) == "hdd") then return false end
         return (cart.writeFile(savePath, textutils.serialise(data)))
       end,
     }
@@ -788,7 +796,7 @@ function screens.play(media)
     end)
   end
 
-  local screen = { playing = true, restart = start }
+  local screen = { playing = true, project = media.project, restart = start }
   function screen.update()
     if paused then
       if input.pressed("b") then paused = nil else paused.update() end
@@ -824,6 +832,7 @@ end
 
 local function handle(ev)
   local name = ev[1]
+  if studio and studio.handle(ev) then return end
   if name == "terminate" then
     app.running = false
   elseif name == "monitor_touch" then
@@ -861,6 +870,7 @@ local function rescan()
   app.rescan, app.ejected = false, false
   refreshMedia()
   local changed = from.swapped or hasDisk(from) ~= hasDisk(app.media)
+  if current.project then return end -- it does not play from the disk
   if stopGame or (current.playing and app.media.kind ~= "cart") then
     goHome(changed and from)
   elseif current.media then
@@ -885,13 +895,24 @@ local function run()
   refreshMedia()
   gfx.palette(PALETTE)
   go(screens.boot())
+  if studio then
+    studio.start {
+      version = VERSION, newVersion = newVersion, update = update, palette = PALETTE, config = config, saveConfig = saveConfig,
+      media = function() return app.media end,
+      rescan = function()
+        refreshMedia()
+        if current.media or current.playing then goHome() end
+      end,
+      play = function(media) screens.play(media) end, stop = function() goHome() end, touch = input.touched,
+    }
+  end
   while app.running do
     app.frame = app.frame + 1
     input.nextFrame()
     if app.rescan then rescan() end
     -- Nothing announces a GPU's monitors changing, so look: often while there is no screen.
     if app.frame % (monitorProblem and 5 or 20) == 0 then watchGpu() end
-    if not monitorProblem then
+    if not monitorProblem or current.project then
       current.update()
       current.draw()
       if app.wipe then
@@ -925,6 +946,8 @@ if monitorName and peripheral.isPresent(monitorName) then
   m.setBackgroundColour(colours.black)
   m.clear()
 end
+for i = 0, 15 do term.setPaletteColour(2 ^ i, term.nativePaletteColour(2 ^ i)) end
+term.setCursorBlink(false)
 term.setBackgroundColour(colours.black)
 term.setTextColour(colours.white)
 term.clear()

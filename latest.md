@@ -1,30 +1,24 @@
-# Kova 1.7: automatic updates
+# Kova 1.8: make your own games
 
-Kova can now keep itself up to date.
-
-When the computer turns on, Kova checks GitHub for a newer version. If there is one, the monitor asks whether you want it:
-
-- **Update** downloads it, shows a progress bar and restarts into the new version.
-- **Later** goes straight to the home screen. Kova asks again the next time it starts.
-
-Your settings and cartridges are kept. Every file is checked before anything is replaced, so if the download fails, you still have
-the Kova you had. Without internet, Kova simply starts as usual.
-
-**On 1.6 or older?** Those versions can't check for updates yet, so install this one by hand. Hold Ctrl+T to leave Kova, then run:
+There is now a second version of Kova, for making games: **Kova Dev**. To get it, hold Ctrl+T to leave Kova, then run:
 
 ```
 wget https://raw.githubusercontent.com/Weaponized-Toaster/Kova/main/Installer.lua
-Installer
+Installer dev
 ```
 
-Type `reboot` when it is done. After that, updates come to you.
+You write a game on the computer's own screen and play it on the monitor.
 
-## On the website
+- **Code editor:** Lua is coloured in, mistakes show up in red while you type, and it saves by itself.
+- **F5 plays your game** on the monitor, and in a small view on the computer. If it crashes, the editor opens the line that did it.
+- **Start from something:** an empty game, or a copy of Snake, Tunnel Runner or the cartridge in the drive.
+- **Hints:** start typing `g.` or `k.` and the bottom line shows what you can use. Tab finishes the word.
+- **Your own files:** drop pictures and code from your real computer onto the window.
+- **Make a cartridge:** write the game to a floppy and play it on any Kova.
 
-The website now has separate pages for finding games, sharing them and getting Kova. Every game has its own page too, so you can
-send someone a link to it.
+[How to use Kova Dev](docs/KOVA_DEV.md)
 
-Games with sexual or hateful content, strong swearing, self-harm or drugs can't be shared any more. The website says which line
-is the problem, so an honest mistake is easy to fix. Ordinary game violence is fine.
+Only want to play? Nothing changes for you, and `Installer` still installs plain Kova. A visual way to make games, without writing
+code, is being worked on.
 
 All earlier changes are in [changelog.md](changelog.md).

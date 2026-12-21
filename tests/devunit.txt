@@ -1,0 +1,3 @@
+on
+wait 100
+until term DEV PASS

@@ -1,6 +1,7 @@
 """Play Kova in the real game on a GPU wall and on the advanced monitor, on a copy of the beepboop world.
 
 Opens a Minecraft window for about a minute; keep it focused. Build both mods first. Pictures: .emu/kovamc/screenshots.
+"python run.py dev" makes a game with Kova Dev instead. Pictures: .emu/devmc/screenshots.
 """
 import os, sys
 from pathlib import Path
@@ -15,6 +16,22 @@ TOM = ROOT / "toms-peripherals/build/toms_peripherals_fabric-26.3-1.3.1-kova.jar
 test_jar = ROOT / ".emu/kovagame.jar"
 compile_jar(HERE / "src", HERE / "resources", test_jar, os.pathsep + str(KEYBOARD) + os.pathsep + str(TOM), first=str(ROOT / ".emu/widened") + os.pathsep)
 files = {}
+if "dev" in sys.argv:
+    os.environ["KOVA_TEST"] = "dev" # read by AutoTest.java
+    for f in (ROOT / "dev").glob("*.lua"):
+        files[f"kova/dev/{f.name}"] = f.read_bytes()
+    text, computer = game.launch("devmc", [KEYBOARD, TOM, test_jar], 'shell.run("/kova/main.lua")\n', files=files)
+    lines = [l[l.index("KOVATEST"):] for l in text.splitlines() if "KOVATEST" in l]
+    made = computer / "kova_games/Real Game"
+    code = (made / "main.lua").read_text() if (made / "main.lua").exists() else ""
+    for what, ok in (("the typed line was saved", code.startswith("\n-- typed in game-- A new Kova game")),
+                     ("the dropped file arrived", (made / "extra.lua").exists() and (made / "extra.lua").read_text() == "return 5")):
+        lines.append(f"KOVATEST {'ok' if ok else 'FAIL'} {what}")
+    print("\n".join(lines))
+    if "KOVATEST done" not in lines or any(" FAIL " in l for l in lines):
+        print(code[:200] + "\n--- log end\n" + "\n".join(text.splitlines()[-40:]))
+        sys.exit(1)
+    sys.exit()
 for number, cart in (90, ROOT / "tests/gpucart/demo"), (91, ROOT / "src/kova/carts/snake"), (92, ROOT / "src/kova/carts/tunnel"):
     for f in cart.iterdir():
         files[f"../../disk/{number}/{f.name}"] = f.read_bytes()
