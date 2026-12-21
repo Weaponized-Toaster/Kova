@@ -29,7 +29,7 @@ local function shape(n)
   local label = 0
   for _, pin in ipairs(def.ins) do label = math.max(label, #pin.label) end
   for _, pin in ipairs(def.ins) do
-    local text = not n.from[pin.key] and shown(pin, n.set[pin.key]) or nil
+    local text = not n.from[pin.key] and pin.type ~= "flow" and shown(pin, n.set[pin.key]) or nil
     if text and #text > FIELD and not def.remark and not def.lua then text = text:sub(1, FIELD - 2) .. ".." end
     if text and #text > 40 then text = text:sub(1, 38) .. ".." end
     local x = label > 0 and label + 2 or 1
@@ -405,7 +405,7 @@ function view.open(d, o)
         if to then
           this = { n.id, pin.key, "to" }
           local x1, y1 = pinPlace(n, pin.key, "out")
-          local x2, y2 = pinPlace(to, "flow", "in")
+          local x2, y2 = pinPlace(to, n.into[pin.key] or "flow", "in")
           wire(x1 + 1, y1, x2 - 1, y2, WHITE, (1 - i) * 2)
         end
       end
@@ -473,7 +473,7 @@ function view.open(d, o)
           local y, pin = n.y + i, row.pin
           write(n.x, y, (" "):rep(s.w), WHITE, GREY)
           if row.side == "in" then
-            if pin.pin then write(n.x, y, "\7", nodes.pins[pin.type], GREY) end
+            if pin.pin then write(n.x, y, pin.type == "flow" and "\16" or "\7", nodes.pins[pin.type], GREY) end
             write(n.x + 1, y, pin.label, WHITE, GREY)
             if row.text then
               local w = s.w - row.x - 1
@@ -628,11 +628,11 @@ function view.open(d, o)
       if side == "out" then
         mode.colour = nodes.pins[def.outs[key].type]
         if pinNode.to[key] and def.outs[key].type == "flow" then mode.replaces = true end
-      elseif key == "flow" then
+      elseif key == "flow" or def.ins[key].type == "flow" then
         mode.colour = WHITE
         for _, other in ipairs(d.nodes) do -- take a wire out of this arrow
           for out, id in pairs(other.to) do
-            if id == pinNode.id and not mode.loose then mode.n, mode.key, mode.side, mode.loose = other, out, "out", true end
+            if id == pinNode.id and (other.into[out] or "flow") == key and not mode.loose then mode.n, mode.key, mode.side, mode.loose = other, out, "out", true end
           end
         end
         if mode.loose then change(function() mode.n.to[mode.key] = nil end) end

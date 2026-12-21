@@ -1,6 +1,7 @@
 -- A .link file: nodes, the wires between them, and pictures. Has the same text(), changed and version as the text editor.
--- node: { id, type, x, y, set = {in -> value}, from = {in -> {node id, out}}, to = {out -> node id} }
+-- node: { id, type, x, y, set = {in -> value}, from = {in -> {node id, out}}, to = {out -> node id}, into = {out -> in} }
 -- White wires are kept in `to`, because each goes to one step. Coloured ones are in `from`, because each pin takes one value.
+-- `into` is only for white wires that don't go to the arrow in the title.
 local verify = require "verify"
 local nodes = require "dev.link.nodes"
 
@@ -45,6 +46,9 @@ function Doc:text()
     add("set", n.set, literal)
     add("from", n.from, function(w) return ("{ %d, %s }"):format(w[1], quote(w[2])) end)
     add("to", n.to, tostring)
+    local into = {}
+    for key, pin in pairs(n.into) do if n.to[key] then into[key] = pin end end
+    add("into", into, quote)
     out[#out + 1] = "    { " .. table.concat(parts, ", ") .. " },"
   end
   out[#out + 1] = "  },\n}\n"
@@ -81,7 +85,7 @@ function Doc:read(source)
     local def = type(n) == "table" and nodes.by[n.type]
     if not def then return "It has a node this Kova doesn't know. Update Kova to open it." end
     if type(n.id) ~= "number" or by[n.id] then return "Its nodes are mixed up." end
-    local new = { id = n.id, type = n.type, x = tonumber(n.x) or 0, y = tonumber(n.y) or 0, set = {}, from = {}, to = {} }
+    local new = { id = n.id, type = n.type, x = tonumber(n.x) or 0, y = tonumber(n.y) or 0, set = {}, from = {}, to = {}, into = {} }
     for _, pin in ipairs(def.ins) do
       local v = type(n.set) == "table" and n.set[pin.key]
       if goodValue(pin, v) then new.set[pin.key] = v else new.set[pin.key] = pin.first end
@@ -93,11 +97,15 @@ function Doc:read(source)
     local function out(id, key) return by[id] and nodes.by[by[id].type].outs[key] end
     for key, w in pairs(type(n.from) == "table" and n.from or {}) do
       local pin, source = nodes.by[n.type].ins[key], type(w) == "table" and out(w[1], w[2])
-      if pin and pin.pin and source and nodes.fits(source.type, pin.type) then new.from[key] = { w[1], w[2] } end
+      if pin and pin.pin and pin.type ~= "flow" and source and nodes.fits(source.type, pin.type) then new.from[key] = { w[1], w[2] } end
     end
     for key, id in pairs(type(n.to) == "table" and n.to or {}) do
       local pin = nodes.by[n.type].outs[key]
-      if pin and pin.type == "flow" and by[id] and nodes.by[by[id].type].step then new.to[key] = id end
+      if pin and pin.type == "flow" and by[id] and nodes.by[by[id].type].step then
+        local into = type(n.into) == "table" and n.into[key]
+        local arrow = into and nodes.by[by[id].type].ins[into]
+        if not into or arrow and arrow.type == "flow" then new.to[key], new.into[key] = id, into or nil end
+      end
     end
   end
   self.nodes, self.by, self.pictures, self.last = list, by, pictures, last
@@ -132,7 +140,7 @@ function Doc:redo() back(self, self.redos, self.undos) end
 
 function Doc:add(type, x, y)
   self.last = self.last + 1
-  local n = { id = self.last, type = type, x = x, y = y, set = {}, from = {}, to = {} }
+  local n = { id = self.last, type = type, x = x, y = y, set = {}, from = {}, to = {}, into = {} }
   for _, pin in ipairs(nodes.by[type].ins) do n.set[pin.key] = pin.first end
   self.nodes[#self.nodes + 1], self.by[n.id] = n, n
   return n
@@ -157,10 +165,10 @@ function Doc:copy(ids)
   local list = {}
   for _, n in ipairs(self.nodes) do
     if ids[n.id] then
-      local c = { id = n.id, type = n.type, x = n.x, y = n.y, set = {}, from = {}, to = {} }
+      local c = { id = n.id, type = n.type, x = n.x, y = n.y, set = {}, from = {}, to = {}, into = {} }
       for k, v in pairs(n.set) do c.set[k] = v end
       for k, w in pairs(n.from) do if ids[w[1]] then c.from[k] = { w[1], w[2] } end end
-      for k, id in pairs(n.to) do if ids[id] then c.to[k] = id end end
+      for k, id in pairs(n.to) do if ids[id] then c.to[k], c.into[k] = id, n.into[k] end end
       list[#list + 1] = c
     end
   end
@@ -174,7 +182,7 @@ function Doc:put(list, dx, dy)
     ids[n.id] = true
     for k, v in pairs(c.set) do n.set[k] = v end
     for k, w in pairs(c.from) do n.from[k] = { new[w[1]].id, w[2] } end
-    for k, id in pairs(c.to) do n.to[k] = new[id].id end
+    for k, id in pairs(c.to) do n.to[k], n.into[k] = new[id].id, c.into[k] end
   end
   return ids
 end
@@ -187,7 +195,8 @@ function Doc:canConnect(from, out, to, key)
   return b.ins[key].pin and nodes.fits(a.type, b.ins[key].type)
 end
 function Doc:connect(from, out, to, key)
-  if key == "flow" then from.to[out] = to.id else to.from[key] = { from.id, out } end
+  if key == "flow" then from.to[out], from.into[out] = to.id, nil
+  elseif nodes.by[to.type].ins[key].type == "flow" then from.to[out], from.into[out] = to.id, key else to.from[key] = { from.id, out } end
 end
 
 -- Names already used for a type of blank, such as "var", to choose from.

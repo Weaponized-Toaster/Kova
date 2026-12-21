@@ -133,6 +133,26 @@ local function save(name, value)
   saved[name] = value
   k.save(saved)
 end]] },
+  { "loop", {}, [[
+-- One round every frame, so that other events can stop it.
+local function loop(id, val, each, done)
+  for _, l in ipairs(loops) do if l.id == id then return end end -- it is already going
+  local copy = {}
+  for name, value in pairs(val) do copy[name] = value end
+  loops[#loops + 1] = { id = id, each = function() each(copy) end, done = function() done(copy) end }
+end
+local function stop(id)
+  for _, l in ipairs(loops) do if l.id == id then l.stop = true end end
+end
+local function runLoops()
+  for _, l in ipairs { table.unpack(loops) } do
+    if not l.stop then l.each() end
+    if l.stop then
+      for i = #loops, 1, -1 do if loops[i] == l then table.remove(loops, i) end end
+      l.done()
+    end
+  end
+end]] },
   { "wait", {}, [[
 local function wait(seconds, val, later)
   local copy = {}
@@ -175,9 +195,11 @@ local function translate(d, source, result)
   local kinds, anyKind = {}, false
   for _, n in ipairs(list) do
     if nodes.by[n.type].event then events[#events + 1] = n end
-    for _, id in pairs(n.to) do
-      before[id] = before[id] or {}
-      table.insert(before[id], n.id)
+    for key, id in pairs(n.to) do
+      if not n.into[key] then
+        before[id] = before[id] or {}
+        table.insert(before[id], n.id)
+      end
     end
     if n.type == "make" then kinds[n.set.kind] = true end
     if (n.type == "setprop" and n.set.name == "kind") or nodes.by[n.type].lua then anyKind = true end
@@ -186,9 +208,11 @@ local function translate(d, source, result)
   local state = {}
   local function walk(n) -- finds circles, and what is used at all
     state[n.id], live[n.id] = "open", true
-    for _, id in pairs(n.to) do
-      if state[id] == "open" then fail(n, "This goes round in a circle. Try Repeat.") end
-      if not state[id] then walk(d.by[id]) end
+    for key, id in pairs(n.to) do
+      if not n.into[key] then
+        if state[id] == "open" then fail(n, "This goes round in a circle. Try Repeat.") end
+        if not state[id] then walk(d.by[id]) end
+      end
     end
     state[n.id] = "done"
   end
@@ -216,19 +240,22 @@ local function translate(d, source, result)
   end
 
   -- Drawing only works while Kova is asking for a picture.
-  for _, e in ipairs(events) do
-    if e.type ~= "draw" and e.type ~= "called" then
-      local seen = {}
-      local function look(id)
-        if seen[id] then return end
-        seen[id] = true
-        local n = d.by[id]
-        if nodes.by[n.type].draws then fail(n, "This only works in When drawing.") end
-        for _, to in pairs(n.to) do look(to) end
-        if n.type == "call" then for _, to in ipairs(blocks(n)) do look(to) end end
-      end
-      look(e.id)
+  local function noDrawing(from)
+    local seen = {}
+    local function look(id)
+      if seen[id] then return end
+      seen[id] = true
+      local n = d.by[id]
+      if nodes.by[n.type].draws then fail(n, "This only works in When drawing.") end
+      for key, to in pairs(n.to) do if not n.into[key] then look(to) end end
+      if n.type == "call" then for _, to in ipairs(blocks(n)) do look(to) end end
     end
+    look(from)
+  end
+  for _, e in ipairs(events) do if e.type ~= "draw" and e.type ~= "called" then noDrawing(e.id) end end
+  for _, n in ipairs(list) do -- these go on after the picture is done
+    if live[n.id] and n.type == "until" then noDrawing(n.id) end
+    if live[n.id] and n.type == "wait" and n.to.later and not n.into.later then noDrawing(n.to.later) end
   end
 
   local fill
@@ -287,8 +314,15 @@ local function translate(d, source, result)
 
   local steps, queued = {}, {}
   local c = {}
+  local function target(n, out) -- a wire to another arrow doesn't run that node, but stops its loop
+    return n.to[out] and n.into[out] and "stop(" .. n.to[out] .. ")" or n.to[out]
+  end
   local function chain(id) -- writes a step and all that follow it
     while id do
+      if type(id) == "string" then
+        use { "loop" }
+        return put(id)
+      end
       if #before[id] > 1 and not queued[id] then queued[id], steps[#steps + 1] = true, id end
       if queued[id] and not (queued[id] == now) then return put("on.step_" .. id .. "(val)") end
       local n = d.by[id]
@@ -296,15 +330,15 @@ local function translate(d, source, result)
       now = n
       use(def.use)
       if type(def.run) == "function" then def.run(c, n) else put(fill(n, def.run)) end
-      id = n.to["then"]
+      id = not def.later and target(n, "then") or nil
     end
   end
   function c.put(code) put(fill(now, code)) end
-  function c.inside(id, first)
+  function c.inside(out, first)
     local n = now
     depth = depth + 1
     if first then c.put(first) end
-    chain(id)
+    chain(target(n, out))
     now, depth = n, depth - 1
   end
   c.blocks = blocks
@@ -314,7 +348,7 @@ local function translate(d, source, result)
     now = e
     put("function on." .. e.type .. "_" .. e.id .. "(val)")
     depth = 1
-    chain(e.to["then"])
+    chain(target(e, "then"))
     now, depth = e, 0
     put("end")
   end
@@ -353,7 +387,7 @@ local function translate(d, source, result)
   put("local function start()")
   depth = 1
   put("var = {" .. (#vars > 0 and " " .. table.concat(vars, ", ") .. " " or "") .. "}")
-  put("things, waiting, again = {}, {}, false")
+  put("things, waiting, loops, again = {}, {}, {}, false")
   each("start", plain(""))
   depth = 0
   put("end")
@@ -375,6 +409,7 @@ local function translate(d, source, result)
     put(("  if not a.gone and not b.gone and touching(a, b) then %s({ one%d = a, other%d = b }) end"):format(name, e.id, e.id))
     put("end end")
   end)
+  if used.loop then put("runLoops()") end
   if used.wait then out[countAt] = "    countDown()" else
     table.remove(out, countAt)
     for line = countAt, #out do blame[line] = blame[line + 1] end
@@ -399,7 +434,7 @@ local function translate(d, source, result)
 
   local head = {
     "-- Made by KovaLink from " .. source .. ". Change it there: this file is written again every time.",
-    "local g = k.g", "local var, things, waiting, again", "local on = {}", "local pictures = {",
+    "local g = k.g", "local var, things, waiting, loops, again", "local on = {}", "local pictures = {",
   }
   for _, name in ipairs(sorted(d.pictures)) do
     head[#head + 1] = "  [" .. quote(name) .. "] = g.newSprite {"

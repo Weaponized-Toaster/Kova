@@ -14,4 +14,4 @@
 782211995 4113 kova/store.lua
 4255791489 7120 kova/verify.lua
 2768851178 838 startup.lua
-1475415219 6 kova/version.txt
+1535285 4 kova/version.txt

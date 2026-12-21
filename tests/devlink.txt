@@ -239,3 +239,32 @@ keyup 32
 until term This thing is not in the game
 wait 2
 tshot link_crash
+# Repeat until: wire a button into its until arrow, and it goes on when that is pressed
+click 3 1
+until term Your games
+click 5 8
+until term Repeat until
+wait 15
+click 20 11
+drag 22 8
+drag 25 4
+up 25 4
+wait 25
+has computer/kova_games/Loop/main.link into = { ["then"] = "until" }
+has computer/kova_games/Loop/main.lua stop(2)
+tshot link_until
+tap 294
+until term Stop
+wait 30
+key 32
+keyup 32
+until term stopped at
+# off again, and onto the title's arrow instead
+tap 268
+wait 2
+click 25 4
+drag 25 3
+up 25 3
+wait 25
+hasnt computer/kova_games/Loop/main.link into =
+has computer/kova_games/Loop/main.link type = "press", x = 2, y = 9, set = { ["button"] = "a" }, to = { ["then"] = 2 }

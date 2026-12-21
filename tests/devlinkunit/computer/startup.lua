@@ -107,6 +107,38 @@ local function run()
   for id in pairs(ids) do count = count + 1 assert(d.by[id].type ~= "repeat" or ids[d.by[id].to.each], "copies keep their wires") end
   is(count, 2, "copies")
 
+  -- Repeat until: a round every frame, until its arrow is set off; from another event or from its own steps
+  for _, own in ipairs { false, true } do
+    d = new()
+    local go, loop, tick, after, stop = d:add("start", 0, 0), d:add("until", 9, 0), d:add("change", 19, 0), d:add("change", 19, 9), d:add("press", 0, 9)
+    after.set.name = "done"
+    d:connect(go, "then", loop, "flow") d:connect(loop, "each", tick, "flow") d:connect(loop, "then", after, "flow")
+    is(d:canConnect(stop, "then", loop, "until"), true, "until takes white wires")
+    if own then
+      local iff, cmp, get = d:add("if", 29, 0), d:add("compare", 20, 5), d:add("get", 20, 9)
+      cmp.set.op, cmp.set.b = ">=", 7
+      d:connect(get, "value", cmp, "a") d:connect(cmp, "value", iff, "test")
+      d:connect(tick, "then", iff, "flow") d:connect(iff, "yes", loop, "until")
+    else d:connect(stop, "then", loop, "until") end
+    is(assert(doc.open(d:text())):text(), d:text(), "until is saved")
+    local copy, all = new(), {}
+    for _, n in ipairs(d.nodes) do all[n.id] = true end
+    copy:put(d:copy(all), 0, 0)
+    step = play(copy)
+    var = step(5) is(var.score, 5, "rounds") is(var.done, 0, "not done yet")
+    if own then
+      var = step(5) is(var.score, 7, "stops itself")
+    else
+      pressed.a = true var = step() pressed.a = nil
+      is(var.score, 5, "stops at once") var = step(5) is(var.score, 5, "stays stopped")
+    end
+    is(var.done, 1, "goes on once")
+    d:remove { [loop.id] = true } is(problem(d), "none", "without the loop")
+  end
+  d = new() -- drawing inside it can't work, even from When drawing
+  local dr, un, bx = d:add("draw", 0, 0), d:add("until", 0, 0), d:add("box", 0, 0)
+  d:connect(dr, "then", un, "flow") d:connect(un, "each", bx, "flow") is(problem(d), "This only works in When drawing.", "drawing in a loop")
+
   -- mistakes name the node
   d = new()
   local f, box = d:add("frame", 0, 0), d:add("box", 5, 0)

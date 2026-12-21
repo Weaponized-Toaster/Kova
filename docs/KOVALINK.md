@@ -55,7 +55,7 @@ Start with an empty game.
 The bottom line explains the node you have chosen.
 
 - **Events:** when it starts, every frame, when drawing, when pressed (a button), when key pressed, every so often, when things touch, when tapped, when called
-- **Flow:** if, repeat, for each thing, wait, call, start again, leave the game
+- **Flow:** if, repeat, repeat until, for each thing, wait, call, start again, leave the game
 - **Things:** make, remove, move, move with buttons, move towards, put at, keep on screen, set its, change its, get its, the first, how many, are
   they touching, is it off screen, distance
 - **Drawing:** fill the screen, draw all things, write, write in the middle, write small, draw a box, draw an outline, draw a picture
@@ -69,7 +69,10 @@ Good to know:
 - **Drawing nodes only work in *When drawing*.** Without that event, Kova draws all things on black by itself.
 - A thing has `x`, `y`, `size`, `picture` and `kind`. *Set its* can also give it anything else, such as `health`.
 - The dots that a step gives out, such as *thing* on *Make a thing*, only work further along the same white wire.
-- *If*, *Repeat* and *For each thing* have more than one arrow. The one in the title goes on after they are done.
+- *If*, *Repeat*, *Repeat until* and *For each thing* have more than one arrow. The one in the title goes on after they are done.
+- *Repeat until* does its steps once every frame, so the rest of the game goes on meanwhile. It stops when a white wire sets off its
+  **until** arrow. That wire can come from an event, such as *When pressed*, or from an *If* among its own steps. Starting it again while it
+  is still going does nothing.
 - *When called* and *Call* make your own block, so that you can use the same nodes in several places.
 
 ## The Lua behind it

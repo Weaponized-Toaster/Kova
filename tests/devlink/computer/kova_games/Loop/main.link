@@ -1,0 +1,10 @@
+{
+  kovalink = 1,
+  nodes = {
+    { id = 1, type = "start", x = 2, y = 1, to = { ["then"] = 2 } },
+    { id = 2, type = "until", x = 24, y = 1, to = { ["each"] = 4, ["then"] = 5 } },
+    { id = 3, type = "press", x = 2, y = 9 },
+    { id = 4, type = "change", x = 46, y = 5 },
+    { id = 5, type = "lua", x = 46, y = 1, set = { ["code"] = "error('stopped at ' .. var.score)" } },
+  },
+}

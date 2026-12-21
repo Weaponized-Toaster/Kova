@@ -2,6 +2,9 @@
 
 Every version of Kova, newest first. For more about the newest one, see [latest.md](latest.md).
 
+## 2.1
+- KovaLink: new Repeat until node, which goes on until a wire sets off its until arrow
+
 ## 2.0.1
 - KovaLink: right-click a wire to delete it
 - KovaLink: white wires can be pulled off too

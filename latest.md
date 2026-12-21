@@ -1,10 +1,14 @@
-# Kova 2.0.1: make games without code
+# Kova 2.1: Repeat until
 
-**New in 2.0.1:** right-click a KovaLink wire anywhere on its line to delete it. White wires can now be pulled off their arrow too.
+KovaLink has a new node in **Flow**: **Repeat until**.
 
-The rest came with Kova 2.0:
+It repeats the steps on its **each** arrow, once every frame, until a white wire sets off its **until** arrow. That can be an event, such as
+*When pressed* or *When things touch*, or an *If* among its own steps. Then it goes on with the arrow in its title. The rest of the game
+keeps running meanwhile.
 
-Kova Dev now has **KovaLink**. You put nodes on the screen, link them with wires, and press F5 to play.
+## New to KovaLink?
+
+KovaLink came with Kova 2.0. It makes games without code: you put nodes on the screen, link them with wires, and press F5 to play.
 
 ![KovaLink](docs/images/link.png)
 

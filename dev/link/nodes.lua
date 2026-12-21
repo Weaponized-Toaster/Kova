@@ -2,6 +2,7 @@
 --
 -- A node has ins (what goes in) and outs. An in is { key, label, type, first value, choices }.
 -- Types with a pin, so a wire can go in:  num text yes thing any colour
+--   flow: another arrow for white wires, besides the one in the title
 -- Types that are only filled in:          kind pic var block prop key choice
 -- run: the Lua of a step.  value (or values, one for each out): the Lua of a value.
 --   $key is replaced by what goes in, and @key by the place that keeps this step's own out.
@@ -79,11 +80,11 @@ node("if", "If", "Runs yes or no, and then what comes after.", {
     local no = n.to.no
     if n.to.yes or not no then
       c.put("if $test then")
-      c.inside(n.to.yes)
-      if no then c.put("else") c.inside(no) end
+      c.inside("yes")
+      if no then c.put("else") c.inside("no") end
     else
       c.put("if not $test then")
-      c.inside(no)
+      c.inside("no")
     end
     c.put("end")
   end,
@@ -92,15 +93,26 @@ node("repeat", "Repeat", "Runs each a number of times. Count starts at 1.", {
   ins = { { "times", "times", "num", 10 } }, outs = { { "each", "each", "flow" }, { "count", "count", "num" } },
   run = function(c, n)
     c.put("for i = 1, $times do")
-    c.inside(n.to.each, "@count = i")
+    c.inside("each", "@count = i")
     c.put("end")
+  end,
+})
+node("until", "Repeat until", "Repeats every frame. A wire into until stops it.", {
+  ins = { { "until", "until", "flow" } }, outs = { { "each", "each", "flow" } }, use = { "loop" },
+  later = true, -- what follows it is inside its Lua
+  run = function(c, n)
+    c.put("loop(" .. n.id .. ", val, function(val)")
+    c.inside("each")
+    c.put("end, function(val)")
+    c.inside("then")
+    c.put("end)")
   end,
 })
 node("each", "For each thing", "Runs each for every thing of one kind.", {
   ins = { { "kind", "kind", "kind", "enemy" } }, outs = { { "each", "each", "flow" }, { "thing", "thing", "thing" } }, use = { "all" },
   run = function(c, n)
     c.put("for _, thing in ipairs(all($kind)) do if not thing.gone then")
-    c.inside(n.to.each, "@thing = thing")
+    c.inside("each", "@thing = thing")
     c.put("end end")
   end,
 })
@@ -108,7 +120,7 @@ node("wait", "Wait", "Runs later after a while. The rest goes on now.", {
   ins = { { "seconds", "seconds", "num", 1 } }, outs = { { "later", "later", "flow" } }, use = { "wait" },
   run = function(c, n)
     c.put("wait($seconds, val, function(val)")
-    c.inside(n.to.later)
+    c.inside("later")
     c.put("end)")
   end,
 })
