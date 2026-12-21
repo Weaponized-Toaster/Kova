@@ -14,6 +14,7 @@ end]] },
 local function make(kind, picture, x, y)
   local thing = { kind = kind, picture = picture, x = x, y = y, size = 1 }
   things[#things + 1] = thing
+  if on.made then on.made(thing) end
   return thing
 end]] },
   { "all", {}, [[
@@ -33,9 +34,20 @@ local function area(thing)
 end]] },
   { "remove", {}, [[
 local function remove(thing)
-  if not thing then return end
+  if not thing or thing.gone then return end
   thing.gone = true
   for i = #things, 1, -1 do if things[i] == thing then table.remove(things, i) end end
+  if on.removed then on.removed(thing) end
+end]] },
+  { "flip", { "need" }, [[
+local function flip(thing, way, on)
+  need(thing)
+  if way == "upside down" then thing.flipY = on else thing.flipX = on end
+end]] },
+  { "camera", {}, [[
+local function moveCamera(way, by)
+  if way == "left" or way == "up" then by = -by end
+  if way == "left" or way == "right" then camera.x = camera.x + by else camera.y = camera.y + by end
 end]] },
   { "move", { "need" }, [[
 local function move(thing, x, y)
@@ -76,8 +88,8 @@ end]] },
 local function stay(thing)
   need(thing)
   local w, h = area(thing)
-  thing.x = math.max(0, math.min(k.w - w, thing.x))
-  thing.y = math.max(0, math.min(k.h - h, thing.y))
+  thing.x = math.max(camera.x, math.min(camera.x + k.w - w, thing.x))
+  thing.y = math.max(camera.y, math.min(camera.y + k.h - h, thing.y))
 end]] },
   { "setProp", { "need" }, [[
 local function setProp(thing, name, value)
@@ -116,13 +128,28 @@ end]] },
 local function outside(thing)
   if not thing then return true end
   local w, h = area(thing)
-  return thing.x + w <= 0 or thing.y + h <= 0 or thing.x >= k.w or thing.y >= k.h
+  local x, y = thing.x - camera.x, thing.y - camera.y
+  return x + w <= 0 or y + h <= 0 or x >= k.w or y >= k.h
 end]] },
   { "drawThings", {}, [[
+local mirrored = {}
+local function look(thing) -- its picture, flipped if it should be
+  local picture = pictures[thing.picture]
+  if not picture or not (thing.flipX or thing.flipY) then return picture end
+  local key = thing.picture .. (thing.flipX and " x" or "") .. (thing.flipY and " y" or "")
+  if not mirrored[key] then
+    local copy = { w = picture.w, h = picture.h }
+    for i, p in ipairs(picture) do
+      copy[i] = { thing.flipX and picture.w - 1 - p[1] or p[1], thing.flipY and picture.h - 1 - p[2] or p[2], p[3] }
+    end
+    mirrored[key] = copy
+  end
+  return mirrored[key]
+end
 local function drawThings()
   for _, thing in ipairs(things) do
-    local picture = pictures[thing.picture]
-    if picture then g.sprite(picture, thing.x, thing.y, thing.size) end
+    local picture = look(thing)
+    if picture then g.sprite(picture, thing.x - camera.x, thing.y - camera.y, thing.size) end
   end
 end]] },
   { "small", {}, [[
@@ -439,10 +466,20 @@ local function translate(d, source, result)
   for _, n in ipairs(d.nodes) do if live[n.id] and nodes.by[n.type].ins.name and nodes.by[n.type].ins.name.type == "var" and n.type ~= "save" and n.type ~= "saved" then names[n.set.name] = 0 end end
   local vars = {}
   for _, name in ipairs(sorted(names)) do vars[#vars + 1] = "[" .. quote(name) .. "] = 0" end
+  for _, type in ipairs { "made", "removed" } do -- make() and remove() call these
+    local any
+    each(type, function(e, name)
+      if not any then put("function on." .. type .. "(thing)") end
+      any = true
+      put(fill(e, "  if thing.kind == $kind then ") .. name .. "({ thing" .. e.id .. " = thing }) end")
+    end)
+    if any then put("end") end
+  end
   put("local function start()")
   depth = 1
   put("var = {" .. (#vars > 0 and " " .. table.concat(vars, ", ") .. " " or "") .. "}")
   put("things, waiting, loops, lists, again = {}, {}, {}, {}, false")
+  put("camera = { x = 0, y = 0 }")
   each("start", plain(""))
   depth = 0
   put("end")
@@ -489,7 +526,7 @@ local function translate(d, source, result)
 
   local head = {
     "-- Made by KovaLink from " .. source .. ". Change it there: this file is written again every time.",
-    "local g = k.g", "local var, things, waiting, loops, lists, again", "local on = {}", "local pictures = {",
+    "local g = k.g", "local var, things, waiting, loops, lists, again", "local camera = { x = 0, y = 0 }", "local on = {}", "local pictures = {",
   }
   for _, name in ipairs(sorted(d.pictures)) do
     head[#head + 1] = "  [" .. quote(name) .. "] = g.newSprite {"

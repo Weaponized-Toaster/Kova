@@ -190,6 +190,25 @@ local function run()
   assert(var.y >= 46 and var.y <= 46.5, "stands on the floor: " .. var.y)
   is(var.value, true, "touching") is(var.up, false, "not up") is(var.left, false, "not left") is(var.right, false, "not right")
 
+  -- things being made and removed are events; flipping; moving the camera
+  d = new()
+  d.pictures.p = { "5f", "ff" }
+  local go, mk, made, gone, rm, count, minus = d:add("start", 0, 0), d:add("make", 0, 0), d:add("made", 0, 0), d:add("removed", 0, 0), d:add("remove", 0, 0), d:add("change", 0, 0), d:add("change", 0, 0)
+  mk.set.kind, mk.set.picture, mk.set.x, mk.set.y, made.set.kind, gone.set.kind, rm.set.thing = "enemy", "p", 20, 30, "enemy", "enemy", "enemy"
+  count.set.name, minus.set.name = "made", "gone"
+  d:connect(go, "then", mk, "flow") d:connect(made, "then", count, "flow") d:connect(gone, "then", minus, "flow")
+  local fl, cam = d:add("flip", 0, 0), d:add("camera", 0, 0)
+  fl.set.thing, cam.set.by = "enemy", 10
+  d:connect(made, "thing", fl, "thing") d:connect(count, "then", fl, "flow")
+  local press = d:add("press", 0, 0)
+  d:connect(press, "then", rm, "flow") d:connect(d:add("start", 0, 0), "then", cam, "flow")
+  step = play(d)
+  var = step(1) is(var.made, 1, "made") is(var.gone, 0, "not gone yet")
+  local buf = gfx.picture()
+  is(buf[30 * 158 + 10 + 1], 15, "flipped and moved left by the camera") is(buf[30 * 158 + 11 + 1], 5, "")
+  pressed.a = true var = step(1) pressed.a = nil is(var.gone, 1, "removed")
+  var = step(1) is(var.gone, 1, "once")
+
   -- mistakes name the node
   d = new()
   local f, box = d:add("frame", 0, 0), d:add("box", 5, 0)

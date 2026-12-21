@@ -2,6 +2,11 @@
 
 Every version of Kova, newest first. For more about the newest one, see [latest.md](latest.md).
 
+## 2.3
+- KovaLink: When a thing is made, and When a thing is removed
+- KovaLink: Flip, to mirror a thing's picture left to right or upside down
+- KovaLink: Move the camera, to show another part of a world bigger than the screen
+
 ## 2.2
 - KovaLink: Lists, a new group: make a list, add, change, remove, find, length, and for each item
 - KovaLink: Are they touching? says on which side, up, down, left or right

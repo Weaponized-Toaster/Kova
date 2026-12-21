@@ -69,6 +69,10 @@ node("key", "When key pressed", "Any key, by name: q, one, tab, leftShift.", { i
 node("timer", "Every so often", "Runs again and again, with a pause in between.", { ins = { { "seconds", "seconds", "num", 1 } } })
 node("hit", "When things touch", "Runs every frame that they overlap.",
   { ins = { { "a", "one", "kind", "player" }, { "b", "other", "kind", "enemy" } }, outs = { { "one", "one", "thing" }, { "other", "other", "thing" } }, use = { "touching", "all" } })
+node("made", "When a thing is made", "Runs for each new thing of a kind.",
+  { ins = { { "kind", "kind", "kind", "enemy" } }, outs = { { "thing", "thing", "thing" } }, use = { "things" } })
+node("removed", "When a thing is removed", "Runs when a thing of a kind is taken out.",
+  { ins = { { "kind", "kind", "kind", "enemy" } }, outs = { { "thing", "thing", "thing" } }, use = { "remove" } })
 node("touch", "When tapped", "Runs when a player taps the monitor.", { outs = { { "x", "x", "num" }, { "y", "y", "num" } } })
 node("called", "When called", "Your own block. Run it with Call.", { ins = { { "name", "name", "block", "my block" } }, outs = { { "value", "value", "any" } } })
 
@@ -150,6 +154,10 @@ node("steer", "Move with buttons", "Moves a thing with the arrows or WASD.", {
 })
 node("follow", "Move towards", "Moves a thing towards another thing.",
   { ins = { { "thing", "thing", "thing", "enemy" }, { "to", "towards", "thing", "player" }, { "speed", "speed", "num", 1 } }, use = { "follow" }, run = "follow($thing, $to, $speed)" })
+node("flip", "Flip", "Mirrors the picture of a thing, or turns it back.", {
+  ins = { thing(), { "way", "way", "choice", "left to right", { "left to right", "upside down" } }, { "on", "flipped", "yes", true } },
+  use = { "flip" }, run = 'flip($thing, "$way", $on)',
+})
 node("place", "Put at", "Puts a thing somewhere. 0, 0 is the top left.",
   { ins = { thing(), { "x", "x", "num", 75 }, { "y", "y", "num", 53 } }, use = { "place" }, run = "place($thing, $x, $y)" })
 node("stay", "Keep on screen", "Stops a thing at the edges.", { ins = { thing() }, use = { "stay" }, run = "stay($thing)" })
@@ -189,12 +197,16 @@ drawing("middle", "Write in the middle", "Big letters, halfway across the screen
 x, y = at()
 drawing("small", "Write small", "Minecraft's letters. Always on top.", { { "text", "text", "text", "Hello" }, x, y, colour(0) }, "small($text, $x, $y, $colour)", { "small" })
 x, y = at()
-drawing("box", "Draw a box", "A filled box.", { x, y, { "w", "width", "num", 20 }, { "h", "height", "num", 10 }, colour(5) }, "g.rect($x, $y, $w, $h, $colour)")
+drawing("box", "Draw a box", "A filled box.", { x, y, { "w", "width", "num", 20 }, { "h", "height", "num", 10 }, colour(5) }, "g.rect($x - camera.x, $y - camera.y, $w, $h, $colour)")
 x, y = at()
-drawing("frame2", "Draw an outline", "The edge of a box.", { x, y, { "w", "width", "num", 20 }, { "h", "height", "num", 10 }, colour(5) }, "g.frame($x, $y, $w, $h, $colour)")
+drawing("frame2", "Draw an outline", "The edge of a box.", { x, y, { "w", "width", "num", 20 }, { "h", "height", "num", 10 }, colour(5) }, "g.frame($x - camera.x, $y - camera.y, $w, $h, $colour)")
 x, y = at()
 drawing("picture", "Draw a picture", "Only shows it. To move it about, make a thing.",
-  { { "picture", "picture", "pic", "" }, x, y, { "size", "size", "num", 1 } }, "g.sprite(pictures[$picture], $x, $y, $size)")
+  { { "picture", "picture", "pic", "" }, x, y, { "size", "size", "num", 1 } }, "g.sprite(pictures[$picture], $x - camera.x, $y - camera.y, $size)")
+node("camera", "Move the camera", "Shows another part of the world. Text stays put.", {
+  ins = { { "way", "way", "choice", "right", { "right", "left", "down", "up" } }, { "by", "by", "num", 1 } },
+  use = { "camera" }, run = 'moveCamera("$way", $by)',
+})
 
 ---------------------------------------------------------------- values
 

@@ -54,11 +54,11 @@ Start with an empty game.
 
 The bottom line explains the node you have chosen.
 
-- **Events:** when it starts, every frame, when drawing, when pressed (a button), when key pressed, every so often, when things touch, when tapped, when called
+- **Events:** when it starts, every frame, when drawing, when pressed (a button), when key pressed, every so often, when things touch, when tapped, when called, when a thing is made, when a thing is removed
 - **Flow:** if, repeat, repeat until, for each thing, wait, call, start again, leave the game
-- **Things:** make, remove, move, move with buttons, move towards, put at, keep on screen, set its, change its, get its, the first, how many, are
+- **Things:** make, remove, move, move with buttons, move towards, flip, put at, keep on screen, set its, change its, get its, the first, how many, are
   they touching, is it off screen, distance
-- **Drawing:** fill the screen, draw all things, write, write in the middle, write small, draw a box, draw an outline, draw a picture
+- **Drawing:** fill the screen, draw all things, write, write in the middle, write small, draw a box, draw an outline, draw a picture, move the camera
 - **Values:** maths, compare, and / or, not, is it held down, is the key down, random number, join text, round and more, pick, seconds played
 - **Variables:** set, change, get, save (keeps it on the cartridge), get saved
 - **Lists:** make a list, add to list, change item on list, remove item from list, for each item on list, item on list, length of list,
@@ -75,6 +75,10 @@ Good to know:
 - *Repeat until* does its steps once every frame, so the rest of the game goes on meanwhile. It stops when a white wire sets off its
   **until** arrow. That wire can come from an event, such as *When pressed*, or from an *If* among its own steps. Starting it again while it
   is still going does nothing.
+- **Move the camera** shows another part of the world, so it can be bigger than the screen. Things, pictures, boxes and outlines move
+  with it; text and *Fill the screen* stay put, so a score stays in its corner. *Start again* puts the camera back. For a smooth pan,
+  move it a little at a time, for example in *Repeat until*.
+- **Flip** mirrors a thing's picture left to right, or upside down. Set *flipped* to no to turn it back.
 - **Lists** keep many values in order, such as the places of a snake's tail. Like variables, they have names and start empty.
   Item 1 is the first one, -1 the last, -2 the one before it. An item that isn't there is 0.
 - *Are they touching?* also says which side of *thing* touches *other*: **up**, **down**, **left** or **right**. Things count as touching

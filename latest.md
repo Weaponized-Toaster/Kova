@@ -1,4 +1,14 @@
-# Kova 2.2: lists, and which side
+# Kova 2.3: the camera, flipping, and two events
+
+New in KovaLink:
+
+- **Move the camera** shows another part of the world, so a game can be bigger than the screen. Move it some pixels up, down, left or
+  right. Text stays put, so a score stays in its corner. For a smooth pan, move it a little at a time.
+- **Flip** mirrors a thing's picture left to right, or upside down. Handy for a player who turns around.
+- **When a thing is made** and **When a thing is removed**: events for every thing of a kind, such as giving each new enemy its
+  speed, or playing a sound when one is gone.
+
+## Kova 2.2: lists, and which side
 
 Two new things in KovaLink:
 
