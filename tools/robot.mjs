@@ -17,7 +17,7 @@ function add(files, description, owner) {
   const old = index.find(g => g.cart.toLowerCase() === info.cart.toLowerCase());
   if (old && old.owner !== owner) throw new Error(`The id "${info.cart}" in kova.cart already belongs to someone else's game. Choose another.`);
   if (!old && info.cart.toLowerCase().startsWith("kova.") && owner !== OWNER) throw new Error('Ids that start with "kova." are for Kova\'s own games. Choose another.');
-  const id = old?.id ?? Math.max(1000, ...index.map(g => g.id)) + 1;
+  const id = old?.id ?? Math.max(0, ...index.map(g => g.id)) + 1;
   const game = { id, ...info, description: description.trim(), owner };
   const save = () => {
     const packed = JSON.stringify({ ...game, files: encode(files) }) + "\n";

@@ -23,9 +23,6 @@ key 32
 keyup 32
 until mon Find games at
 char 1
-char 0
-char 0
-char 1
 wait 2
 key 32
 keyup 32

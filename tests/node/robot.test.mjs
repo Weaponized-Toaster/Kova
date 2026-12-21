@@ -21,16 +21,16 @@ const game = (id, code, title = "Fun") => pack({ "kova.cart": `{ id = "${id}", t
 
 let r = robot("check", "alice", "hello\n" + await game("alice.fun", "http.get()"));
 assert.ok(r.ok && /1 thing that could be malicious/.test(r.text) && r.text.includes("`@Al ice`"), r.text);
-assert.ok(!existsSync(work + "games/1003.json"), "checking must not publish");
+assert.ok(!existsSync(work + "games/3.json"), "checking must not publish");
 r = robot("publish", "alice", await game("alice.fun", "one"));
-assert.ok(r.ok && r.text.includes("**1003**"));
+assert.ok(r.ok && r.text.includes("**3**"));
 r = robot("publish", "bob", await game("bob.other", "two"));
-assert.ok(r.text.includes("**1004**"));
+assert.ok(r.text.includes("**4**"));
 r = robot("publish", "alice", await game("alice.fun", "three", "Fun 2"));
-assert.ok(r.text.includes("**1003**"), "an update keeps its ID");
+assert.ok(r.text.includes("**3**"), "an update keeps its ID");
 let index = JSON.parse(read("games/index.json"));
-assert.deepEqual(index.map(g => [g.id, g.title]), [[1001, "Snake"], [1002, "Tunnel Runner"], [1003, "Fun 2"], [1004, "Fun"]]);
-assert.equal(atob(JSON.parse(read("games/1003.json")).files["main.lua"]), "three");
+assert.deepEqual(index.map(g => [g.id, g.title]), [[1, "Snake"], [2, "Tunnel Runner"], [3, "Fun 2"], [4, "Fun"]]);
+assert.equal(atob(JSON.parse(read("games/3.json")).files["main.lua"]), "three");
 for (const [who, body, why] of [["bob", await game("alice.fun", "x"), /someone else/], ["bob", await game("Kova.Snake", "x"), /someone else/],
   ["bob", await game("kova.new", "x"), /own games/], ["bob", "nothing here", /no game/], ["bob", null, /no game/]]) {
   r = robot("publish", who, body);

@@ -18,13 +18,34 @@ wait 2
 key 32
 keyup 32
 until mon Find games at
+char 0
+char 0
 char 9
+char 8
+char 7
+char 6
+char 5
+char 4
+char 3
+char 2
+char 1
+char 0
+char 1
+char 2
+char 3
+char 4
+char 5
+char 6
+char 7
+char 8
 char 9
-char 9
+char 0
+wait 2
+shot store_long
 wait 2
 key 257
 keyup 257
-until mon There is no game with the ID 999
+until mon There is no game with the ID 98765432101234567890
 key 32
 keyup 32
 until mon Find games at
@@ -50,14 +71,10 @@ key 83
 keyup 83
 wait 2
 shot store_pad
-char 0
-char 0
-char 2
-char 2
-wait 2
 key 259
 keyup 259
 wait 2
+char 2
 char 2
 wait 2
 key 259

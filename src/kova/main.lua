@@ -7,7 +7,7 @@ local cart = require "cart"
 local verify = require "verify"
 local store = require "store"
 
-local VERSION = "1.5"
+local VERSION = "1.6"
 local FRAME = 0.05
 local DATA = "/kova_data"
 
@@ -398,11 +398,11 @@ function screens.install()
 
   local function press(key)
     if key == "DEL" then id = id:sub(1, -2)
-    elseif key ~= "OK" then id = #id < 6 and id .. key or id
+    elseif key ~= "OK" then id = id .. key
     elseif id ~= "" then
       sound.play(OK)
       busy = 0
-      return store.fetch(tostring(tonumber(id)), config.site, finish)
+      return store.fetch(id:match("^0*(%d+)$"), config.site, finish)
     end
     sound.play(MOVE)
   end
@@ -448,7 +448,10 @@ function screens.install()
     stars()
     header()
     gfx.printCentre("GAME ID", 21, SILVER, 1)
-    gfx.printCentre(id == "" and "----" or id, 30, id == "" and GREY or YELLOW, 4)
+    -- Long IDs are drawn smaller. Past 38 digits, only the end shows.
+    local size = 4
+    while size > 1 and gfx.printWidth(id, size) > gfx.w - 4 do size = size - 1 end
+    gfx.printCentre(id == "" and "?" or id:sub(-38), 30 + math.floor((20 - size * 5) / 6) * 3, id == "" and GREY or YELLOW, size)
     if busy then
       gfx.printCentre("DOWNLOADING", 63, WHITE, 2)
       gfx.rect(30, 78, 98, 6, NAVY)
