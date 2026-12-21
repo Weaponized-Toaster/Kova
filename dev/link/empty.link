@@ -1,0 +1,25 @@
+{
+  kovalink = 1,
+  pictures = {
+    ["player"] = {
+      "..5555..",
+      ".555555.",
+      "55055055",
+      "55555555",
+      "55000055",
+      ".555555.",
+      "..5555..",
+      ".55..55.",
+    },
+  },
+  nodes = {
+    { id = 1, type = "start", x = 2, y = 1, to = { ["then"] = 2 } },
+    { id = 2, type = "make", x = 24, y = 1, set = { ["kind"] = "player", ["picture"] = "player", ["x"] = 75, ["y"] = 53 } },
+    { id = 3, type = "frame", x = 2, y = 9, to = { ["then"] = 4 } },
+    { id = 4, type = "steer", x = 24, y = 9, set = { ["speed"] = 2, ["thing"] = "player", ["ways"] = "all" }, to = { ["then"] = 5 } },
+    { id = 5, type = "stay", x = 52, y = 9, set = { ["thing"] = "player" } },
+    { id = 6, type = "draw", x = 2, y = 15, to = { ["then"] = 7 } },
+    { id = 7, type = "clear", x = 24, y = 15, set = { ["colour"] = 15 }, to = { ["then"] = 8 } },
+    { id = 8, type = "things", x = 52, y = 15 },
+  },
+}

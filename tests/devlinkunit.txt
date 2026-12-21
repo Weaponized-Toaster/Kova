@@ -1,0 +1,5 @@
+on
+wait 100
+until term LINK
+dump
+absent term FAIL

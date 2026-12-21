@@ -2,6 +2,11 @@
 
 Every version of Kova, newest first. For more about the newest one, see [latest.md](latest.md).
 
+## 2.0
+- KovaLink: make games in Kova Dev without writing code, by linking nodes with wires
+- Paint pictures for your game in Kova Dev
+- Star Catcher, an example game to look at and change
+
 ## 1.9
 - Kova Dev: a game can be made into one `.kova` file, to share on the website or with a friend
 - Website: takes `.kova` files

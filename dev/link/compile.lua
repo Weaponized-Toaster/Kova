@@ -1,0 +1,436 @@
+-- Turns a KovaLink document into a Lua game.
+local nodes = require "dev.link.nodes"
+local doc = require "dev.link.doc"
+local quote, literal, sorted = doc.quote, doc.literal, doc.sorted
+
+-- Lua that games get only if a node needs it: { name, what it needs itself, code }, in the order they are written.
+-- need() blames the line that called the helper, which leads back to the node.
+local HELPERS = {
+  { "need", {}, [[
+local function need(thing)
+  if not thing then error("This thing is not in the game", 3) end
+end]] },
+  { "things", {}, [[
+local function make(kind, picture, x, y)
+  local thing = { kind = kind, picture = picture, x = x, y = y, size = 1 }
+  things[#things + 1] = thing
+  return thing
+end]] },
+  { "all", {}, [[
+local function all(kind)
+  local found = {}
+  for _, thing in ipairs(things) do if thing.kind == kind then found[#found + 1] = thing end end
+  return found
+end]] },
+  { "the", {}, [[
+local function the(kind)
+  for _, thing in ipairs(things) do if thing.kind == kind then return thing end end
+end]] },
+  { "area", {}, [[
+local function area(thing)
+  local picture = pictures[thing.picture] or { w = 0, h = 0 }
+  return picture.w * thing.size, picture.h * thing.size
+end]] },
+  { "remove", {}, [[
+local function remove(thing)
+  if not thing then return end
+  thing.gone = true
+  for i = #things, 1, -1 do if things[i] == thing then table.remove(things, i) end end
+end]] },
+  { "move", { "need" }, [[
+local function move(thing, x, y)
+  need(thing)
+  thing.x, thing.y = thing.x + x, thing.y + y
+end]] },
+  { "steer", { "need" }, [[
+local function steer(thing, speed, ways)
+  need(thing)
+  if ways ~= "up and down" then
+    if k.held("left") then thing.x = thing.x - speed end
+    if k.held("right") then thing.x = thing.x + speed end
+  end
+  if ways ~= "left and right" then
+    if k.held("up") then thing.y = thing.y - speed end
+    if k.held("down") then thing.y = thing.y + speed end
+  end
+end]] },
+  { "distance", {}, [[
+local function distance(a, b)
+  if not a or not b then return 1000 end
+  return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2)
+end]] },
+  { "follow", { "need", "distance" }, [[
+local function follow(thing, to, speed)
+  need(thing)
+  local far = distance(thing, to)
+  if not to or far == 0 then return end
+  local part = math.min(1, speed / far)
+  thing.x, thing.y = thing.x + (to.x - thing.x) * part, thing.y + (to.y - thing.y) * part
+end]] },
+  { "place", { "need" }, [[
+local function place(thing, x, y)
+  need(thing)
+  thing.x, thing.y = x, y
+end]] },
+  { "stay", { "need", "area" }, [[
+local function stay(thing)
+  need(thing)
+  local w, h = area(thing)
+  thing.x = math.max(0, math.min(k.w - w, thing.x))
+  thing.y = math.max(0, math.min(k.h - h, thing.y))
+end]] },
+  { "setProp", { "need" }, [[
+local function setProp(thing, name, value)
+  need(thing)
+  thing[name] = value
+end]] },
+  { "changeProp", { "need" }, [[
+local function changeProp(thing, name, by)
+  need(thing)
+  thing[name] = (thing[name] or 0) + by
+end]] },
+  { "prop", { "need" }, [[
+local function prop(thing, name)
+  need(thing)
+  return thing[name] or 0
+end]] },
+  { "touching", { "area" }, [[
+local function touching(a, b)
+  if not a or not b or a == b then return false end
+  local aw, ah = area(a)
+  local bw, bh = area(b)
+  return a.x < b.x + bw and b.x < a.x + aw and a.y < b.y + bh and b.y < a.y + ah
+end]] },
+  { "outside", { "area" }, [[
+local function outside(thing)
+  if not thing then return true end
+  local w, h = area(thing)
+  return thing.x + w <= 0 or thing.y + h <= 0 or thing.x >= k.w or thing.y >= k.h
+end]] },
+  { "drawThings", {}, [[
+local function drawThings()
+  for _, thing in ipairs(things) do
+    local picture = pictures[thing.picture]
+    if picture then g.sprite(picture, thing.x, thing.y, thing.size) end
+  end
+end]] },
+  { "small", {}, [[
+local function small(text, x, y, colour)
+  g.text(text, math.floor(x / 2), math.floor(y / 3), colour)
+end]] },
+  { "random", {}, [[
+local function random(a, b)
+  a, b = math.floor(a), math.floor(b)
+  return math.random(math.min(a, b), math.max(a, b))
+end]] },
+  { "pick", {}, [[
+local function pick(test, a, b)
+  if test then return a else return b end
+end]] },
+  { "save", {}, [[
+local saved = k.load() or {}
+local function save(name, value)
+  saved[name] = value
+  k.save(saved)
+end]] },
+  { "wait", {}, [[
+local function wait(seconds, val, later)
+  local copy = {}
+  for name, value in pairs(val) do copy[name] = value end
+  waiting[#waiting + 1] = { frames = seconds * 20, run = function() later(copy) end }
+end
+local function countDown()
+  local now = waiting
+  waiting = {}
+  for _, w in ipairs(now) do
+    w.frames = w.frames - 1
+    if w.frames <= 0 then w.run() else waiting[#waiting + 1] = w end
+  end
+end]] },
+}
+
+-- Fills result, or stops with a mistake: error({ node =, text = }).
+local function translate(d, source, result)
+  local out, blame, depth, now = {}, {}, 0, nil -- lines, whose they are, indenting, and the step being written
+  local used, live = {}, result.live
+
+  local function fail(n, text) error({ node = n and n.id, text = text }, 0) end
+  local function put(text) out[#out + 1], blame[#out + 1] = ("  "):rep(depth) .. text, now and now.id end
+  local function use(names)
+    for _, name in ipairs(names or {}) do
+      used[name] = true
+      for _, h in ipairs(HELPERS) do if h[1] == name then use(h[2]) end end
+    end
+  end
+
+  -- who leads to whom, over the white wires
+  local before, events = {}, {}
+  local list = {}
+  for i, n in ipairs(d.nodes) do list[i] = n end
+  table.sort(list, function(a, b) -- the order on screen
+    if a.y ~= b.y then return a.y < b.y end
+    if a.x ~= b.x then return a.x < b.x end
+    return a.id < b.id
+  end)
+  local kinds, anyKind = {}, false
+  for _, n in ipairs(list) do
+    if nodes.by[n.type].event then events[#events + 1] = n end
+    for _, id in pairs(n.to) do
+      before[id] = before[id] or {}
+      table.insert(before[id], n.id)
+    end
+    if n.type == "make" then kinds[n.set.kind] = true end
+    if (n.type == "setprop" and n.set.name == "kind") or nodes.by[n.type].lua then anyKind = true end
+  end
+
+  local state = {}
+  local function walk(n) -- finds circles, and what is used at all
+    state[n.id], live[n.id] = "open", true
+    for _, id in pairs(n.to) do
+      if state[id] == "open" then fail(n, "This goes round in a circle. Try Repeat.") end
+      if not state[id] then walk(d.by[id]) end
+    end
+    state[n.id] = "done"
+  end
+  for _, n in ipairs(events) do walk(n) end
+
+  local function ranBefore(id, n) -- did step `id` run before n?
+    local seen, todo = {}, { n.id }
+    while #todo > 0 do
+      for _, b in ipairs(before[table.remove(todo)] or {}) do
+        if b == id then return true end
+        if not seen[b] then
+          seen[b] = true
+          todo[#todo + 1] = b
+        end
+      end
+    end
+    return false
+  end
+
+  local function blocks(n)
+    local ids = {}
+    for _, e in ipairs(events) do if e.type == "called" and e.set.name == n.set.name then ids[#ids + 1] = e.id end end
+    if #ids == 0 then fail(n, "There is no When called for \"" .. n.set.name .. "\".") end
+    return ids
+  end
+
+  -- Drawing only works while Kova is asking for a picture.
+  for _, e in ipairs(events) do
+    if e.type ~= "draw" and e.type ~= "called" then
+      local seen = {}
+      local function look(id)
+        if seen[id] then return end
+        seen[id] = true
+        local n = d.by[id]
+        if nodes.by[n.type].draws then fail(n, "This only works in When drawing.") end
+        for _, to in pairs(n.to) do look(to) end
+        if n.type == "call" then for _, to in ipairs(blocks(n)) do look(to) end end
+      end
+      look(e.id)
+    end
+  end
+
+  local fill
+  local busy = {}
+  local function kind(n, name)
+    if name == "" then fail(n, "Fill in the name of a kind.") end
+    if not anyKind and not kinds[name] and n.type ~= "make" then fail(n, "Nothing makes a \"" .. name .. "\". Use Make a thing.") end
+    return quote(name)
+  end
+  -- The Lua for what goes into a pin.
+  local function input(n, key)
+    local pin = nodes.by[n.type].ins[key]
+    local wire, v = n.from[key], n.set[key]
+    if wire then
+      local s = d.by[wire[1]]
+      local def = nodes.by[s.type]
+      local code
+      if def.event or def.step then
+        if not ranBefore(s.id, now) then
+          fail(n, ("Put \"%s\" before this on the wire."):format(def.title))
+        end
+        code = "val." .. wire[2] .. s.id
+      else
+        if busy[s.id] then fail(s, "This value needs itself.") end
+        busy[s.id], live[s.id] = true, true
+        use(def.use)
+        code = fill(s, type(def.value) == "function" and def.value(s) or def.value)
+        busy[s.id] = nil
+      end
+      if #code > 20000 then fail(n, "This is too much for one value. Use Set to split it up.") end
+      return pin.type == "text" and def.outs[wire[2]].type ~= "text" and "tostring(" .. code .. ")" or code
+    end
+    if pin.type == "choice" then return v end
+    if pin.type == "thing" then
+      use { "the" }
+      return "the(" .. kind(n, v) .. ")"
+    elseif pin.type == "kind" then return kind(n, v)
+    elseif pin.type == "pic" then
+      if not d.pictures[v] then fail(n, v == "" and "Choose a picture." or "There is no picture called \"" .. v .. "\".") end
+    elseif pin.type == "num" and v < 0 then return "(" .. literal(v) .. ")"
+    elseif v == "" and pin.type ~= "text" and pin.type ~= "any" then fail(n, "Fill in " .. pin.label .. ".") end
+    return literal(v)
+  end
+  function fill(n, code)
+    local def = nodes.by[n.type]
+    if def.lua then
+      local fn, err = load(def.lua:format(n.set.code), "=lua", "t", {})
+      if not fn then fail(n, (tostring(err):gsub("^lua:%d+: ", ""))) end
+    end
+    return (code:gsub("(%%?)([$@])(%w*)", function(plain, sign, key)
+      if plain ~= "" then return sign .. key end -- from a player's own Lua
+      if sign == "@" then return "val." .. key .. n.id end
+      return input(n, key)
+    end))
+  end
+
+  local steps, queued = {}, {}
+  local c = {}
+  local function chain(id) -- writes a step and all that follow it
+    while id do
+      if #before[id] > 1 and not queued[id] then queued[id], steps[#steps + 1] = true, id end
+      if queued[id] and not (queued[id] == now) then return put("on.step_" .. id .. "(val)") end
+      local n = d.by[id]
+      local def = nodes.by[n.type]
+      now = n
+      use(def.use)
+      if type(def.run) == "function" then def.run(c, n) else put(fill(n, def.run)) end
+      id = n.to["then"]
+    end
+  end
+  function c.put(code) put(fill(now, code)) end
+  function c.inside(id, first)
+    local n = now
+    depth = depth + 1
+    if first then c.put(first) end
+    chain(id)
+    now, depth = n, depth - 1
+  end
+  c.blocks = blocks
+
+  -- Each event becomes a function. val holds what its steps give out, such as val.thing5 from node 5.
+  for _, e in ipairs(events) do
+    now = e
+    put("function on." .. e.type .. "_" .. e.id .. "(val)")
+    depth = 1
+    chain(e.to["then"])
+    now, depth = e, 0
+    put("end")
+  end
+  local i = 1
+  while steps[i] do -- steps that several wires lead to
+    local id = steps[i]
+    now = d.by[id]
+    put("function on.step_" .. id .. "(val)")
+    depth = 1
+    queued[id] = now
+    chain(id)
+    queued[id], now, depth = true, d.by[id], 0
+    put("end")
+    i = i + 1
+  end
+  put("")
+
+  local function each(type, write)
+    for _, e in ipairs(events) do
+      if e.type == type then
+        now = e
+        use(nodes.by[type].use)
+        write(e, "on." .. type .. "_" .. e.id)
+      end
+    end
+    now = nil
+  end
+  local function plain(before, after)
+    return function(e, name) put(fill(e, before) .. name .. "({})" .. (after or "")) end
+  end
+
+  local names = {}
+  for _, n in ipairs(d.nodes) do if live[n.id] and nodes.by[n.type].ins.name and nodes.by[n.type].ins.name.type == "var" and n.type ~= "save" and n.type ~= "saved" then names[n.set.name] = 0 end end
+  local vars = {}
+  for _, name in ipairs(sorted(names)) do vars[#vars + 1] = "[" .. quote(name) .. "] = 0" end
+  put("local function start()")
+  depth = 1
+  put("var = {" .. (#vars > 0 and " " .. table.concat(vars, ", ") .. " " or "") .. "}")
+  put("things, waiting, again = {}, {}, false")
+  each("start", plain(""))
+  depth = 0
+  put("end")
+  put("")
+  put("return {")
+  put("  init = start,")
+  put("  update = function()")
+  depth = 2
+  put("if again then start() end")
+  local countAt = #out + 1
+  put("") -- countDown, if anything waits
+  each("touch", function(e, name) put(("if k.touch() then %s({ x%d = k.touch().x, y%d = k.touch().y }) end"):format(name, e.id, e.id)) end)
+  each("press", plain('if k.pressed("$button") then ', " end"))
+  each("key", plain("if k.keyPressed($key) then ", " end"))
+  each("timer", plain("if k.frame % math.max(1, math.floor($seconds * 20 + 0.5)) == 0 then ", " end"))
+  each("frame", plain(""))
+  each("hit", function(e, name)
+    put(fill(e, "for _, a in ipairs(all($a)) do for _, b in ipairs(all($b)) do"))
+    put(("  if not a.gone and not b.gone and touching(a, b) then %s({ one%d = a, other%d = b }) end"):format(name, e.id, e.id))
+    put("end end")
+  end)
+  if used.wait then out[countAt] = "    countDown()" else
+    table.remove(out, countAt)
+    for line = countAt, #out do blame[line] = blame[line + 1] end
+  end
+  depth = 0
+  put("  end,")
+  put("  draw = function()")
+  depth = 2
+  local draws = false
+  each("draw", function(e, name)
+    draws = true
+    put(name .. "({})")
+  end)
+  if not draws then -- so that a new game shows something
+    use { "drawThings" }
+    put("g.clear(15)")
+    put("drawThings()")
+  end
+  depth = 0
+  put("  end,")
+  put("}")
+
+  local head = {
+    "-- Made by KovaLink from " .. source .. ". Change it there: this file is written again every time.",
+    "local g = k.g", "local var, things, waiting, again", "local on = {}", "local pictures = {",
+  }
+  for _, name in ipairs(sorted(d.pictures)) do
+    head[#head + 1] = "  [" .. quote(name) .. "] = g.newSprite {"
+    for _, row in ipairs(d.pictures[name]) do head[#head + 1] = "    " .. quote(row) .. "," end
+    head[#head + 1] = "  },"
+  end
+  head[#head + 1] = "}\n"
+  for _, h in ipairs(HELPERS) do if used[h[1]] then head[#head + 1] = h[3] .. "\n" end end
+  local top = table.concat(head, "\n") .. "\n"
+  local _, above = top:gsub("\n", "\n")
+  result.lines = {}
+  for line in ipairs(out) do result.lines[above + line] = blame[line] end
+  result.code = top .. table.concat(out, "\n") .. "\n"
+
+  local fn, wrong = load(result.code, "=game", "t", {})
+  if not fn then
+    local line, text = tostring(wrong):match(":(%d+): ([^\n]*)")
+    error({ node = result.lines[tonumber(line)], text = text or tostring(wrong) }, 0)
+  end
+end
+
+-- source: the name of the .link file, for the comment on top.
+-- Returns { code =, lines = {line -> node id}, live = {ids that are used}, problem = { node =, text = } or nil }.
+local function compile(d, source)
+  local result = { live = {} }
+  local ok, err = pcall(translate, d, source, result)
+  if not ok then
+    if type(err) ~= "table" then error(err, 0) end
+    result.problem = err
+  end
+  return result
+end
+
+return compile

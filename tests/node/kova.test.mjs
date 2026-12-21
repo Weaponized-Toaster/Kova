@@ -38,6 +38,11 @@ for (const bad of ["", "{}", "[1]", '{"files":{"a":"%"}}', '{"files":{"a":5e400}
 // The real one, if the devdisk test has made it.
 const made = ".emu/work/devdisk/computer/Snake Copy.kova";
 if (existsSync(new URL(made, root))) assert.equal(kova.readGame(kova.readPacked(read(made))).cart, "al.snakecopy");
+// KovaLink files are read like code, so that pictures made of letters are not mistaken for words.
+const linked = read("dev/link/example.link");
+assert.deepEqual(kova.checkContent({ "main.link": linked }), []);
+assert.deepEqual(kova.check({ "main.link": linked }), []);
+assert.equal(kova.checkContent({ "main.link": linked.replace("Catch the stars!", "what the fuck") }).length, 1);
 // Sensitive content. The words here are in ROT13, like in docs/words.js.
 const rot13 = s => s.replace(/[a-z]/gi, c => String.fromCharCode((c.charCodeAt(0) - (c < "a" ? 65 : 97) + 13) % 26 + (c < "a" ? 65 : 97)));
 const word = rot13("shpx");

@@ -163,6 +163,7 @@ public class Emu {
         case "tap" -> { for(String k:w){ // 341+86 holds Ctrl while tapping V
           var held=k.split("\\+"); for(String h:held) c.queueEvent("key",new Object[]{Integer.parseInt(h),false}); for(String h:held) c.queueEvent("key_up",new Object[]{Integer.parseInt(h)}); } }
         case "click","drag" -> { c.queueEvent(p[0].equals("click")?"mouse_click":"mouse_drag",new Object[]{w.length>2?Integer.parseInt(w[2]):1,Integer.parseInt(w[0]),Integer.parseInt(w[1])}); }
+        case "up" -> c.queueEvent("mouse_up",new Object[]{1,Integer.parseInt(w[0]),Integer.parseInt(w[1])});
         case "scroll" -> c.queueEvent("mouse_scroll",new Object[]{Integer.parseInt(w[0]),5,5});
         case "has","hasnt" -> { String s=arg.substring(w[0].length()+1); File f=new File(work,w[0].replace("%20"," ")); boolean in=f.exists()&&Files.readString(f.toPath()).contains(s.replace("\\n","\n")); boolean fine=in==p[0].equals("has"); if(!fine) fails++; System.out.println((fine?"ok: ":"FAIL: ")+raw); }
         case "bchar" -> kb.fire(kb.prefix+"keyboard_char",arg);

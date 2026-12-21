@@ -1,0 +1,178 @@
+-- KovaLink without its screen: every node becomes Lua that works. Prints LINK PASS or the failure.
+package.path = package.path .. ";/kova/?.lua"
+local doc = require "dev.link.doc"
+local nodes = require "dev.link.nodes"
+local compile = require "dev.link.compile"
+local verify = require "verify"
+local gfx = require "gfx"
+
+local function is(got, want, what) if got ~= want then error(("%s: got %q, want %q"):format(what, tostring(got), tostring(want)), 2) end end
+local function read(name) local f = assert(fs.open(name, "r")) local s = f.readAll() f.close() return s end
+local function new() return assert(doc.open("{ kovalink = 1 }")) end
+
+local pressed, held, saved, tap = {}, {}, nil, nil
+local function play(d)
+  local r = compile(d, "main.link")
+  if r.problem then error("did not compile: " .. r.problem.text .. " (" .. tostring(r.problem.node) .. ")", 2) end
+  is(#verify.check { ["main.lua"] = r.code, ["main.link"] = d:text() }, 0, "warnings")
+  local k = { w = 158, h = 114, frame = 0, g = gfx, exit = function() end, play = function(t) assert(t[1][2]) end,
+    pressed = function(b) return pressed[b] end, held = function(b) return held[b] end, keyPressed = function(b) return pressed[b] end,
+    keyHeld = function(b) return held[b] end, touch = function() return tap end, load = function() return saved end, save = function(t) saved = t end }
+  local env = setmetatable({ k = k, print = nil }, { __index = _G })
+  local peek = r.code:gsub("return {\n", "return { peek = function() return var, things end,\n", 1)
+  -- the first match may be inside a helper, so use the last one
+  local at = 0
+  while r.code:find("\nreturn {\n", at + 1, true) do at = r.code:find("\nreturn {\n", at + 1, true) end
+  peek = r.code:sub(1, at) .. "return { peek = function() return var, things end,\n" .. r.code:sub(at + 10)
+  local game = assert(load(peek, "@main.lua", "t", env))()
+  game.init()
+  return function(frames)
+    for _ = 1, frames or 1 do k.frame = k.frame + 1 game.update() game.draw(gfx) end
+    return game.peek()
+  end, r
+end
+local function problem(d) local r = compile(d, "main.link") return r.problem and r.problem.text or "none", r.problem and r.problem.node end
+
+local function run()
+  -- the starter games: the file reads back as it was, and they play
+  for _, name in ipairs { "empty", "example" } do
+    local source = read("/kova/dev/link/" .. name .. ".link")
+    local d = assert(doc.open(source))
+    is(d:text(), source, name .. " reads back the same")
+    local step, r = play(d)
+    for _, n in ipairs(d.nodes) do assert(r.live[n.id] or n.type == "remark", name .. ": node " .. n.id .. " is unused") end
+    held.right = true
+    local _, things = step(5)
+    is(things[1].x, name == "empty" and 85 or 93, name .. " moves") held.right = nil
+    if name == "example" then
+      math.randomseed(1)
+      local var
+      for _ = 1, 400 do
+        var, things = step()
+        held.left, held.right = nil, nil
+        if things[2] then held[things[2].x < things[1].x + 3 and "left" or "right"] = true end
+      end
+      assert(var.score > 5, "catches stars: " .. var.score)
+      held = { left = true }
+      for _ = 1, 3000 do var = step() if var.score == 0 then break end end
+      is(var.score, 0, "starts again after three misses") held = {}
+    end
+  end
+
+  -- every step and value, one by one, with what it starts with
+  for _, def in ipairs(nodes.list) do
+    local d = new()
+    d.pictures.dot = { "55", "55" }
+    local a, m, e = d:add("start", 0, 0), d:add("make", 0, 5), d:add("make", 0, 10)
+    m.set.picture, e.set.kind, e.set.picture = "dot", "enemy", "dot"
+    d:connect(a, "then", m, "flow") d:connect(m, "then", e, "flow")
+    local b = d:add("called", 0, 20) -- so that Call has something to call
+    if def.type ~= "called" then
+      local n = d:add(def.type, 0, 30)
+      if n.set.picture == "" then n.set.picture = "dot" end
+      local all = def.ins.sound or def.ins.op or def.ins.ways
+      for _, choice in ipairs(all and all.choices or { false }) do
+        if choice then n.set[all.key] = choice end
+        if def.step then
+          d:connect(def.draws and d:add("draw", 0, 40) or d:add("frame", 0, 40), "then", n, "flow")
+        elseif def.outs[1] and not def.event then
+          local s = d:add("set", 9, 9)
+          d:connect(d:add("frame", 0, 40), "then", s, "flow")
+          d:connect(n, def.outs[1].key, s, "value")
+        end
+        play(d)(3)
+      end
+    end
+    is(assert(doc.open(d:text())):text(), d:text(), def.type .. " saves")
+    is(b.type, "called", "")
+    assert(#def.about <= 49, def.title .. " explains itself too long: " .. #def.about)
+    assert(#def.title <= 24, def.title .. " is too long")
+  end
+
+  -- steps that several wires lead to, waiting, repeating, blocks with a value
+  local d = new()
+  local start, rep, call, block, change = d:add("start", 0, 0), d:add("repeat", 1, 0), d:add("call", 2, 0), d:add("called", 0, 9), d:add("change", 1, 9)
+  local wait, late, iff = d:add("wait", 3, 0), d:add("change", 4, 0), d:add("if", 5, 0)
+  rep.set.times, late.set.name, late.set.by, wait.set.seconds, iff.set.test = 4, "late", 5, 0.5, false
+  d:connect(start, "then", rep, "flow") d:connect(rep, "each", call, "flow") d:connect(rep, "count", call, "value")
+  d:connect(block, "then", change, "flow") d:connect(block, "value", change, "by")
+  d:connect(rep, "then", wait, "flow") d:connect(wait, "later", late, "flow") d:connect(wait, "then", iff, "flow")
+  d:connect(iff, "no", late, "flow") d:connect(iff, "yes", late, "flow")
+  local step = play(d)
+  local var = step(5) is(var.score, 10, "repeat, call and value") is(var.late, 5, "if no")
+  var = step(10) is(var.late, 10, "later")
+  is(#d:copy { [rep.id] = true, [call.id] = true }, 2, "copy")
+  local ids = d:put(d:copy { [rep.id] = true, [call.id] = true }, 1, 1)
+  local count = 0
+  for id in pairs(ids) do count = count + 1 assert(d.by[id].type ~= "repeat" or ids[d.by[id].to.each], "copies keep their wires") end
+  is(count, 2, "copies")
+
+  -- mistakes name the node
+  d = new()
+  local f, box = d:add("frame", 0, 0), d:add("box", 5, 0)
+  d:connect(f, "then", box, "flow")
+  local text, id = problem(d) is(text, "This only works in When drawing.", "drawing") is(id, box.id, "its node")
+  f.to = {} is(problem(d), "none", "unused nodes don't matter")
+  local move = d:add("move", 0, 0)
+  d:connect(f, "then", move, "flow")
+  is(problem(d), 'Nothing makes a "player". Use Make a thing.', "typing mistakes in kinds")
+  d:connect(move, "then", move, "flow") is(problem(d), "This goes round in a circle. Try Repeat.", "circle")
+  move.to = {}
+  local m = d:add("make", 0, 20)
+  d:connect(m, "thing", move, "thing") is(problem(d), 'Put "Make a thing" before this on the wire.', "too early")
+  d:connect(f, "then", m, "flow") is(problem(d), "Choose a picture.", "picture") d.pictures.p, m.set.picture = { "5" }, "p"
+  d:connect(m, "then", move, "flow") is(problem(d), "none", "fixed")
+  local sum = d:add("math", 0, 0) d:connect(sum, "value", sum, "a") d:connect(sum, "value", move, "x")
+  is(problem(d), "This value needs itself.", "value circle")
+  sum.from = {}
+  local lua = d:add("lua", 0, 0) d:connect(move, "then", lua, "flow")
+  for code, want in pairs { ["x = = 1"] = false, ["var.score = 7 % 4 -- $a @b %1"] = true, ["if x then"] = false } do
+    lua.set.code = code
+    text, id = problem(d)
+    is(text == "none", want, code) if not want then is(id, lua.id, "the Lua node") end
+  end
+  lua.set.code = "var.score = 7 % 4 -- $a @b %1" is(play(d)().score, 3, "own Lua")
+
+  -- a crash leads back to its node
+  d = new()
+  local make, gone
+  f, make, gone, move = d:add("start", 0, 0), d:add("make", 0, 0), d:add("remove", 0, 0), d:add("move", 0, 0)
+  d.pictures.p, make.set.picture = { "5" }, "p"
+  d:connect(f, "then", make, "flow") d:connect(make, "then", gone, "flow") d:connect(gone, "then", move, "flow")
+  local r = compile(d, "x")
+  local ok, err = pcall(play, d) assert(not ok, "should crash")
+  local line = tonumber(err:match("main.lua:(%d+):")) is(line and r.lines[line], move.id, "crash: " .. err)
+
+  -- odd text is safe, and strange files are refused
+  d = new()
+  local set = d:add("set", 0, 0)
+  d:connect(d:add("start", 0, 0), "then", set, "flow")
+  for _, odd in ipairs { '"]] .. x', "a\\", "end", "$a @x %d %%", "my score", "\\n", "'" } do
+    set.set.name, set.set.value = odd, odd
+    is(play(assert(doc.open(d:text())))()[odd], odd, "text " .. odd)
+  end
+  for _, bad in ipairs { "", "junk", "{}", "{ kovalink = 2 }", "{ kovalink = 1, nodes = { { type = \"no\", id = 1 } } }", "{ kovalink = 1, x = os.exit() }" } do
+    assert(not doc.open(bad), "accepts " .. bad)
+  end
+  assert(doc.open('{ kovalink = 1, nodes = { { id = 1, type = "set", to = { ["then"] = 9 }, from = { value = { 5, "x" } }, set = { name = 4 } } } }'), "leaves out bad wires")
+
+  -- undo and redo
+  d = new()
+  for i = 1, 5 do d:mark() d:add("set", i, 0) end
+  local full = d:text()
+  for _ = 1, 5 do d:undo() end is(#d.nodes, 0, "undo") for _ = 1, 9 do d:redo() end is(d:text(), full, "redo")
+
+  -- a big game stays quick
+  d = assert(doc.open(read("/kova/dev/link/example.link")))
+  local all = {}
+  for _, n in ipairs(d.nodes) do all[n.id] = true end
+  local copy = d:copy(all)
+  for i = 1, 9 do d:put(copy, 0, i * 50) end
+  local began = os.epoch("utc")
+  local big = compile(d, "x") assert(not big.problem) d:text()
+  return #d.nodes .. " nodes, " .. os.epoch("utc") - began .. " ms"
+end
+
+local ok, err = pcall(run)
+term.clear() term.setCursorPos(1, 1)
+print(ok and "LINK PASS " .. err or "LINK FAIL " .. tostring(err))

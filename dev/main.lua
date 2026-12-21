@@ -8,6 +8,7 @@ local store = require "store"
 local ui = require "dev.ui"
 local text = require "dev.text"
 local hints = require "dev.hints"
+local link = { doc = require "dev.link.doc", compile = require "dev.link.compile", view = require "dev.link.view" }
 
 local studio = {}
 local GAMES = "/kova_games"
@@ -43,6 +44,34 @@ local function allFiles()
   return found
 end
 
+-- The KovaLink file that a Lua file is made from, or nil: main.link makes main.lua.
+local function linkOf(name)
+  local from = name:match("^(.+)%.lua$")
+  from = from and from .. ".link"
+  return from and fs.exists(path(from)) and from or nil
+end
+
+local openEditor
+-- Writes the Lua for a KovaLink file. Returns the mistake that stopped it, or nil.
+local function build(name)
+  local d, wrong = openEditor(name)
+  if not d then return { file = name, text = wrong or "This file can't be read." } end
+  local r = link.compile(d, name)
+  d.live = r.live
+  if r.problem then return { file = name, node = r.problem.node, text = r.problem.text } end
+  local lua = name:gsub("%.link$", ".lua")
+  if cart.readFile(path(lua)) ~= r.code then
+    local ok, err = cart.writeFile(path(lua), r.code)
+    project.open[lua] = nil
+    if not ok then return { file = name, text = "Not saved: " .. tostring(err) } end
+  end
+end
+local function buildAll()
+  local bad
+  for name in pairs(allFiles()) do if name:find("%.link$") then bad = bad or build(name) end end
+  return bad
+end
+
 local function saveOne(name, ed)
   if not ed.changed then return end
   local ok, err = cart.writeFile(path(name), ed:text())
@@ -57,6 +86,7 @@ local function mistake(name, source)
     local line, what = tostring(err):match(":(%d+): ([^\n]*)")
     return { file = name, line = tonumber(line), text = what or tostring(err):match("[^\n]*") }
   end
+  if name:find("%.link$") then return build(name) end
   if name:find("%.lua$") then
     local fn, err = load(source, "@" .. name, "t", {})
     return not fn and from(err) or nil
@@ -74,20 +104,57 @@ end
 
 ---------------------------------------------------------------- the editor
 
-local function openEditor(name)
+function openEditor(name)
   local ed = project.open[name]
   if ed then return ed end
   local data = cart.readFile(path(name))
   if not data or data:find("\0", 1, true) or #data > 200000 then return nil end
+  if name:find("%.link$") then
+    local d, wrong = link.doc.open(data)
+    project.open[name] = d
+    return d, wrong
+  end
   ed = text.new(data, name:find("%.lua$") or name:find("%.cart$"))
   project.open[name] = ed
   return ed
 end
 
+local editLink
+function editLink(name, d, node)
+  link.view.open(d, {
+    file = name, down = down, at = node,
+    problem = function() return project.problem and project.problem.file == name and project.problem or nil end,
+    check = function()
+      saveOne(name, d)
+      local bad = build(name)
+      if not (project.problem and project.problem.keep == d.version) then project.problem = bad end
+    end,
+    home = function() home() end, files = function() files() end, disk = function() cartridge() end, run = function() run() end,
+    lua = function()
+      save()
+      local bad = build(name)
+      if bad then
+        project.problem = bad
+        return editLink(name, d, bad.node)
+      end
+      edit((name:gsub("%.link$", ".lua")))
+    end,
+    help = function(back) studio.linkHelp(back) end,
+  })
+end
+
+-- line: for a KovaLink file, the id of a node.
+local MOVES = { left = true, right = true, up = true, down = true, pageUp = true, pageDown = true, home = true, ["end"] = true }
 function edit(name, line)
-  local ed = openEditor(name)
-  if not ed then return message(name, "This file isn't text, so it can't be edited here.", function() files() end) end
+  local ed, wrong = openEditor(name)
+  if not ed then return message(name, wrong or "This file isn't text, so it can't be edited here.", function() files() end) end
   project.file = name
+  if ed.isLink then return editLink(name, ed, line) end
+  local from = linkOf(name) -- then KovaLink writes this file, and it can only be read here
+  local function locked()
+    if from then project.say = "KovaLink wrote this. Click Nodes to edit." end
+    return from
+  end
   if line then ed:moveTo(line, 1) end
   local v = { editor = ed }
   local find              -- what is being searched for, while the find bar is open
@@ -110,7 +177,7 @@ function edit(name, line)
       put(x, 1, label, colour or SILVER, back or NAVY)
       buttons[#buttons + 1] = { x, x + #label - 1, action }
     end
-    button(1, " \17 Games ", function() home() end, CYAN)
+    if from then button(1, " \17 Nodes ", function() edit(from) end, CYAN) else button(1, " \17 Games ", function() home() end, CYAN) end
     local shown = #name > 16 and name:sub(1, 14) .. ".." or name
     button(10, " " .. shown .. (ed.changed and "*" or "") .. " \31 ", function() files() end, WHITE)
     button(width - 21, " Find ", function() if find then find = nil else startFind() end end)
@@ -140,7 +207,7 @@ function edit(name, line)
 
   -- Saves, and looks for mistakes, once the typing stops for half a second.
   function v.tick()
-    if checked == ed.version then return end
+    if from or checked == ed.version then return end
     wait = seen == ed.version and wait + 1 or 0
     seen = ed.version
     if checked and wait < 10 then return end
@@ -152,9 +219,10 @@ function edit(name, line)
 
   function v.char(c)
     project.say = nil
-    if find then find = find .. c else ed:type(c) follow() end
+    if find then find = find .. c elseif not locked() then ed:type(c) follow() end
   end
   function v.paste(str)
+    if not find and locked() then return end
     if clip and (clipSeen == nil or clipSeen == str) then
       clipSeen, str = str, clip -- something was copied in here more recently
     else
@@ -174,6 +242,10 @@ function edit(name, line)
       elseif not ctrl and (#key == 1 or key == "space") or key:find("Shift") or key:find("Ctrl") or key:find("Alt") then return end
       find = nil
       if ctrl and key == "f" then return end
+    end
+    if from and not MOVES[key] and not (ctrl and (key == "c" or key == "a" or key == "f" or key == "o")) and key ~= "f1" then
+      if #key == 1 or key:find("Shift") or key:find("Ctrl") then return end -- letters are handled as they are typed
+      return locked()
     end
     if ctrl and (key == "c" or key == "x") then
       local part = ed:selected()
@@ -256,10 +328,25 @@ function studio.help(back)
   }, rows = { { "OK", back } } }
 end
 
+function studio.linkHelp(back)
+  list { title = "How KovaLink works", back = back, about = {
+    "Join nodes with wires to make a game. White wires say what happens next, coloured ones carry values. It starts at an orange event.",
+    "Right-click   add a node, or what to do with one",
+    "Drag a dot    make a wire. Pull it off to unplug",
+    "Click a blank fill it in     Drag a title   move it",
+    "Drag or wheel look around    Home   back to the top",
+    "Shift+drag    choose more    Delete  remove them",
+    "Ctrl+Z undo   Ctrl+Y redo    Ctrl+D  copy",
+    "Dark titles aren't joined to an event yet.",
+    "More: docs/KOVALINK.md at github.com/ Weaponized-Toaster/Kova",
+  }, rows = { { "OK", back } } }
+end
+
 -- Back to the file that was open, or else to the game's main file.
 local function editAgain(otherwise)
   local m = cart.manifest(project.dir)
   for _, name in ipairs { project.file or "main.lua", m and m.main or "main.lua" } do
+    if name ~= project.file then name = linkOf(name) or name end
     if fs.exists(path(name)) and openEditor(name) then return edit(name) end
   end
   otherwise()
@@ -314,7 +401,7 @@ local function newGame(from)
     local id = (author:gsub("%W", "") .. "." .. title:gsub("%W", "")):lower()
     if id:find("^kova%.") then id = "my" .. id end
     local all = from and from.files or { ["main.lua"] = STARTER }
-    local m = from and textutils.unserialise(all["kova.cart"]) or { main = "main.lua", icon = ICON }
+    local m = all["kova.cart"] and textutils.unserialise(all["kova.cart"]) or { main = "main.lua", icon = ICON }
     all["kova.cart"] = newCart(id, title, author, m.main, type(m.icon) == "table" and m.icon)
     for name, data in pairs(all) do
       local ok, err = cart.writeFile(fs.combine(GAMES, folder, name), data)
@@ -326,7 +413,7 @@ local function newGame(from)
     openGame(folder)
   end
   ask("What is it called?", "This is the title on the cartridge. You can change it later in kova.cart.",
-    from and from.title:sub(1, 14) .. " Copy" or "", home, function(title)
+    from and from.title and from.title:sub(1, 14) .. " Copy" or "", home, function(title)
       if #title > 19 then return "Use at most 19 letters." end
       if title:find("[^ -~]") then return "Use plain English letters, numbers and symbols." end
       local folder = title:gsub("[^%w _-]", ""):gsub("^[ -]+", ""):gsub("%s+$", "")
@@ -338,7 +425,12 @@ local function newGame(from)
 end
 
 local function chooseStart()
-  local rows = { { "An empty game", function() newGame() end } }
+  local function example(file) return function() newGame { files = { ["main.link"] = assert(cart.readFile("/kova/dev/link/" .. file)) } } end end
+  local rows = {
+    { "An empty game, in Lua", function() newGame() end },
+    { "An empty game, in KovaLink", example("empty.link"), note = "no code" },
+    { "An example, in KovaLink", example("example.link"), note = "Star Catcher" },
+  }
   local function add(dir, title, note)
     rows[#rows + 1] = { "A copy of " .. title, function()
       local all = cart.files { path = dir }
@@ -375,7 +467,7 @@ function files()
   save()
   local function back() editAgain(home) end
   local function name(title, value, done)
-    ask(title, "End its name in .lua for code. Use / to put it in a folder.", value, files, function(new)
+    ask(title, "End its name in .lua for code, or .link for KovaLink. Use / to put it in a folder.", value, files, function(new)
       local bad = badName(new)
       if bad then return bad end
       if fs.exists(path(new)) then return "There is already a file with that name." end
@@ -395,7 +487,8 @@ function files()
         end)
       end }
       actions[3] = { "Delete", function()
-        list { title = "Delete " .. file .. "?", back = files, about = { "This cannot be undone." }, rows = { { "Keep it", files },
+        list { title = "Delete " .. file .. "?", back = files, about = { "This cannot be undone.",
+          file:find("%.link$") and "The Lua that was made from it stays, and you can go on with that instead." or nil }, rows = { { "Keep it", files },
           { "Delete it", function()
             fs.delete(path(file))
             project.open[file] = nil
@@ -413,7 +506,7 @@ function files()
   end
   rows[#rows + 1] = { "New file", function()
     name("What is the file called?", "", function(new)
-      assert(cart.writeFile(path(new), ""))
+      assert(cart.writeFile(path(new), new:find("%.link$") and "{ kovalink = 1 }\n" or ""))
       edit(new)
     end)
   end, colour = LIME }
@@ -429,6 +522,12 @@ function cartridge()
   if not source then return message("No kova.cart", "Every game needs a file called kova.cart, with its title and author.", files) end
   local m = not mistake("kova.cart", source) and cart.manifest(project.dir)
   if not m then return edit("kova.cart") end
+  local bad = buildAll()
+  if bad then
+    edit(bad.file, bad.node)
+    project.problem = bad
+    return
+  end
   local media, all = host.media(), allFiles()
   local rows, about = {}, {}
 
@@ -548,16 +647,19 @@ local function editPalette() for i = 0, 15 do term.setPaletteColour(2 ^ i, host.
 
 function run()
   save()
+  local unbuilt = buildAll()
   local all = allFiles()
   if not all["kova.cart"] then return message("No kova.cart", "Every game needs a file called kova.cart, with its title and author.", files) end
   local bad = mistake("kova.cart", all["kova.cart"])
-  for name, source in pairs(all) do bad = bad or mistake(name, source) end
+  bad = bad or unbuilt
+  for name, source in pairs(all) do if not name:find("%.link$") then bad = bad or mistake(name, source) end end
   local m = not bad and cart.manifest(project.dir)
   if not bad and not m then bad = { file = "kova.cart", text = "Kova can't read this file." } end
   if not bad and not all[m.main] then bad = { file = "kova.cart", text = "There is no file called " .. m.main } end
   if bad then
-    edit(bad.file, bad.line)
-    if ui.view.editor then bad.keep = ui.view.editor.version end
+    edit(bad.file, bad.node or bad.line)
+    local open = ui.view.editor or ui.view.document
+    if open then bad.keep = open.version end
     project.problem = bad
     return
   end
@@ -577,8 +679,15 @@ function studio.crashed(err)
   err = tostring(err)
   local file, line, what = err:match("^(.-):(%d+): ([^\n]*)")
   if not file or not fs.exists(path(file)) then file, line, what = project.file, nil, err:match("[^\n]*") end
-  edit(file, tonumber(line))
-  project.problem = { file = file, line = tonumber(line), text = what, keep = ui.view.editor and ui.view.editor.version }
+  line = tonumber(line)
+  local from, node = linkOf(file), nil
+  if from and openEditor(from) then -- show the node that this line came from
+    local r = link.compile(openEditor(from), from)
+    file, node, line = from, line and r.lines and r.lines[line], nil
+  end
+  edit(file, node or line)
+  local open = ui.view.editor or ui.view.document
+  project.problem = { file = file, line = line, node = node, text = what, keep = open and open.version }
 end
 
 ---------------------------------------------------------------- events

@@ -24,6 +24,7 @@ Decisions: games play on the monitor (an Advanced Monitor, or Tom's monitors thr
 | `tools/robot.mjs` | Checks and publishes shared games, on GitHub |
 | `dev/main.lua`, `ui.lua` | Kova Dev, installed as `/kova/dev`. Kova's main loop gives it every event first |
 | `dev/text.lua`, `hints.lua` | Its text editor, and what it knows about `k` and `g` |
+| `dev/link/` | KovaLink. `nodes.lua` lists every node and its Lua, `compile.lua` turns a `.link` file into Lua, `view.lua` is the screen |
 | `src/kova/pad/main.lua` | Program installed on pocket computers |
 | `src/kova/carts/` | Games the console can write to blank disks |
 | `tools/test.py` | Tests on the real CC:T engine, outside Minecraft |

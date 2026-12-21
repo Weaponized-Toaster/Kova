@@ -11,6 +11,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Container;
@@ -25,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 public final class AutoTest implements ClientModInitializer {
     static final BlockPos COMPUTER = new BlockPos(-90, 103, 15), GPU = COMPUTER.above(), WALL = GPU.west();
     static final BlockPos KEYBOARD = COMPUTER.west(), DRIVE = COMPUTER.north();
-    static final int W = 26, ENTER = 40, ESC = 41, SPACE = 44, F5 = 62, D = 7, S = 22;
+    static final int W = 26, ENTER = 40, ESC = 41, SPACE = 44, F5 = 62, DOWN = 81, D = 7, S = 22;
     final Minecraft mc = Minecraft.getInstance();
     int tick = -1;
 
@@ -85,6 +87,20 @@ public final class AutoTest implements ClientModInitializer {
 
     void type(String text) { for (char c : text.toCharArray()) mc.keyboardHandler.charTyped(mc.getWindow().handle(), new CharacterEvent(c)); }
 
+    /** 1 presses, 2 drags to and 3 lets go of the left button at a character on the computer's screen. */
+    void mouse(int what, int column, int row) {
+        for (var child : mc.gui.screen().children()) {
+            if (!child.getClass().getSimpleName().equals("TerminalWidget")) continue;
+            var w = (net.minecraft.client.gui.components.AbstractWidget) child;
+            var at = new MouseButtonEvent(w.getX() + 2 + (column - 0.5) * (w.getWidth() - 4) / 51, w.getY() + 2 + (row - 0.5) * (w.getHeight() - 4) / 19, new MouseButtonInfo(1, 0));
+            if (what == 1) mc.gui.screen().mouseClicked(at, false);
+            else if (what == 2) mc.gui.screen().mouseDragged(at, 1, 1);
+            else mc.gui.screen().mouseReleased(at);
+            return;
+        }
+        check("the terminal is there", false);
+    }
+
     /** Makes a game with Kova Dev, on the computer's own screen. */
     void stepDev() {
         switch (tick) {
@@ -132,7 +148,21 @@ public final class AutoTest implements ClientModInitializer {
                     mc.gui.screen().onFilesDrop(java.util.List.of(file));
                 } catch (java.io.IOException e) { throw new RuntimeException(e); }
             }
-            case 315 -> { shot("dev7_friend"); tap(ESC); System.out.println("KOVATEST done"); mc.stop(); }
+            case 315 -> { shot("dev7_friend"); mouse(1, 3, 1); mouse(3, 3, 1); }
+            // KovaLink: drag a wire from Make a thing to nothing, and choose a node for it
+            case 320 -> tap(ENTER);
+            case 325 -> { tap(DOWN); tap(ENTER); }
+            case 330 -> { type("Linked"); tap(ENTER); }
+            case 345 -> { shot("dev8_link"); mouse(1, 40, 3); }
+            case 347 -> mouse(2, 42, 4);
+            case 349 -> mouse(2, 44, 5);
+            case 352 -> { shot("dev9_wire"); mouse(3, 44, 5); }
+            case 357 -> type("play a so");
+            case 360 -> { shot("dev10_menu"); tap(ENTER); }
+            case 380 -> { shot("dev11_joined"); tap(F5); }
+            case 385 -> hold(D, 1);
+            case 400 -> { hold(D, 0); shot("dev12_playing"); tap(ESC); }
+            case 408 -> { shot("dev13_monitor"); System.out.println("KOVATEST done"); mc.stop(); }
             default -> { }
         }
     }

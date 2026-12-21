@@ -18,14 +18,17 @@ compile_jar(HERE / "src", HERE / "resources", test_jar, os.pathsep + str(KEYBOAR
 files = {}
 if "dev" in sys.argv:
     os.environ["KOVA_TEST"] = "dev" # read by AutoTest.java
-    for f in (ROOT / "dev").glob("*.lua"):
-        files[f"kova/dev/{f.name}"] = f.read_bytes()
+    for f in (ROOT / "dev").rglob("*.l*"):
+        files[f"kova/dev/{f.relative_to(ROOT / 'dev').as_posix()}"] = f.read_bytes()
     text, computer = game.launch("devmc", [KEYBOARD, TOM, test_jar], 'shell.run("/kova/main.lua")\n', files=files)
     lines = [l[l.index("KOVATEST"):] for l in text.splitlines() if "KOVATEST" in l]
     made = computer / "kova_games/Real Game"
     code = (made / "main.lua").read_text() if (made / "main.lua").exists() else ""
+    linked = computer / "kova_games/Linked/main.lua"
+    linked = linked.read_text() if linked.exists() else ""
     for what, ok in (("the typed line was saved", code.startswith("\n-- typed in game-- A new Kova game")),
                      ("the dropped file arrived", (made / "extra.lua").exists() and (made / "extra.lua").read_text() == "return 5"),
+                     ("KovaLink: a node added with the mouse is joined", "k.play(" in linked and "on.start_1" in linked),
                      ("a dropped .kova file became a game", (computer / "kova_games/Friend/main.lua").exists())):
         lines.append(f"KOVATEST {'ok' if ok else 'FAIL'} {what}")
     print("\n".join(lines))

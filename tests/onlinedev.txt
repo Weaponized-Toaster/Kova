@@ -7,3 +7,5 @@ until term Kova Dev is installed!
 restart
 until term Your games
 until mon Place a disk drive
+tap 257
+until term An example, in KovaLink

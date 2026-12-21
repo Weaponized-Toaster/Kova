@@ -1,0 +1,11 @@
+{
+  kovalink = 1,
+  pictures = { ["p"] = { "5" } },
+  nodes = {
+    { id = 1, type = "start", x = 2, y = 1, to = { ["then"] = 2 } },
+    { id = 2, type = "make", x = 24, y = 1, set = { ["picture"] = "p" } },
+    { id = 3, type = "press", x = 2, y = 9, to = { ["then"] = 4 } },
+    { id = 4, type = "remove", x = 24, y = 9 },
+    { id = 5, type = "move", x = 24, y = 12 },
+  },
+}

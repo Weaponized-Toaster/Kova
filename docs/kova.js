@@ -1,7 +1,7 @@
 // Shared by the website and the submission robot (tools/robot.mjs): reading, checking and packing Kova games.
 // check() must find the same things as src/kova/verify.lua. tests/verify/cases.txt keeps the two in step.
 
-import { sensitive } from "./words.js?v=91a09f2c";
+import { sensitive } from "./words.js?v=6536a0a9";
 
 const FILES = "tries to use this computer's files", NET = "tries to use the internet", RUN = "tries to run other programs";
 const OUT = "tries to control other devices", CODE = "tries to load hidden code", AROUND = "tries to get around Kova's protection";
@@ -125,7 +125,7 @@ export function checkContent(files) {
     if (sensitive(name, true).length) { found.add("a file name"); continue; }
     if (data.startsWith("\x1bLua")) { found.add(`${name}: is compiled, so it cannot be checked`); continue; }
     const look = (text, line) => { for (const f of sensitive(text)) found.add(`${name} line ${line + f.line - 1}: ${f.kind}`); };
-    if (!/\.(lua|cart)$/i.test(name)) {
+    if (!/\.(lua|cart|link)$/i.test(name)) {
       if (!isPicture(data)) look(data, 1);
       continue;
     }

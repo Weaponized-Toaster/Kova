@@ -1,0 +1,1 @@
+{ id = "al.crash", title = "Crash", author = "Al", version = 1, main = "main.lua" }

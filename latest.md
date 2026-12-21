@@ -1,13 +1,26 @@
-# Kova 1.9: one file to share
+# Kova 2.0: make games without code
 
-Sharing a game you made in Kova Dev now takes a single file.
+Kova Dev now has **KovaLink**. You put nodes on the screen, link them with wires, and press F5 to play.
 
-Choose **Disk**, then **Make a file to share**, and the whole game goes into one file, such as `My Game.kova`. Drop it on the
-website's [Share yours](https://weaponized-toaster.github.io/Kova/share.html) page and you're done. Nothing from your computer or your
-saves comes along.
+![KovaLink](docs/images/link.png)
 
-You can also send the file to a friend. When they drop it onto their Kova Dev window, it becomes one of their games.
+- **About 50 nodes:** events, things that move and bump into each other, drawing, sounds, scores, timers and more.
+- **Quick to use:** drag a wire to an empty spot, and a menu shows only the nodes that fit there.
+- **Pictures:** paint your own in the new **Art** page.
+- **Mistakes** turn a node red and say what is wrong. If the game crashes, the node that did it turns red too.
+- **Star Catcher** is an example to look at and change.
+- **It becomes real Lua.** You can read it with the **Lua** button, and games go on cartridges and the website like any other.
 
-Only play games? Nothing changes for you. New to Kova Dev? See [how to use it](docs/KOVA_DEV.md).
+To start, open Kova Dev, choose **New game**, then **An empty game, in KovaLink**. The [guide](docs/KOVALINK.md) explains everything and
+helps you make a first game.
+
+Don't have Kova Dev yet? Hold Ctrl+T to leave Kova, then run:
+
+```
+wget https://raw.githubusercontent.com/Weaponized-Toaster/Kova/main/Installer.lua
+Installer dev
+```
+
+Only play games? Nothing changes for you.
 
 All earlier changes are in [changelog.md](changelog.md).

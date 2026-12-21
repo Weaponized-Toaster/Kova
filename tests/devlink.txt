@@ -1,0 +1,207 @@
+# KovaLink: start from no code, join nodes with the mouse, play, and find mistakes
+monitor 4 3
+drive
+speaker
+on
+until term Your games
+tap 257
+until term Start with
+tshot link_start
+tap 264 257
+until term What is it called?
+type Links
+tap 257
+until term Who are you?
+type Al
+tap 257
+until term When it starts
+wait 15
+tshot link_empty
+has computer/kova_games/Links/main.lua Made by KovaLink
+has computer/kova_games/Links/main.link kovalink = 1
+tap 294
+until term Stop
+key 262
+wait 20
+keyup 262
+wait 2
+shot link_play
+tap 294
+until term When it starts
+# drop a wire from Make a thing's title on nothing: search for a node, and it is joined
+# (canvas place x, y is at x + 1, y + 2 on the screen)
+click 40 3
+drag 42 4
+drag 44 5
+wait 2
+tshot link_wire
+up 44 5
+until term Type to search
+wait 2
+tshot link_menu
+type coin
+until term Nothing found
+tap 259 259 259 259
+type play a so
+until term Play a sound
+tap 257
+wait 25
+has computer/kova_games/Links/main.link ["then"] = 9
+has computer/kova_games/Links/main.lua k.play(
+tshot link_joined
+# undo takes both away, redo brings both back
+tap 341+90
+wait 15
+hasnt computer/kova_games/Links/main.link type = "effect"
+tap 341+89
+wait 15
+has computer/kova_games/Links/main.link ["then"] = 9
+tap 268
+# fill in a number: the speed is on canvas row 11
+click 33 13
+up 33 13
+wait 2
+tshot link_typing
+type -4
+tap 257
+wait 15
+has computer/kova_games/Links/main.link ["speed"] = -4
+# choose from a list
+click 33 14
+up 33 14
+until term left and right
+tshot link_choose
+tap 264 257
+until term When it starts
+wait 15
+has computer/kova_games/Links/main.link ["ways"] = "left and right"
+# move a node by its title
+click 30 11
+drag 30 12
+drag 32 13
+up 32 13
+wait 15
+has computer/kova_games/Links/main.link x = 26, y = 11
+# let go outside the window, which nobody reports: it still ends, and is saved
+click 30 13
+drag 31 13
+wait 70
+has computer/kova_games/Links/main.link x = 27, y = 11
+drag 40 16
+tap 341+90
+wait 25
+has computer/kova_games/Links/main.link x = 26, y = 11
+# right-click adds, click by click
+click 5 14 2
+up 5 14
+until term Type to search
+click 3 11
+wait 2
+click 20 3
+until term When it starts
+wait 15
+has computer/kova_games/Links/main.link type = "math"
+# a mistake: a drawing step under Every frame, by clicking twice
+tshot link_two
+tap 341+90
+wait 3
+# paint a picture
+click 29 1
+until term New picture
+tap 257
+until term rub out
+click 2 3
+drag 6 3
+drag 10 3
+up 10 3
+wait 2
+tshot link_paint
+wait 10
+click 2 1
+until term New picture
+click 2 1
+until term When it starts
+wait 15
+has computer/kova_games/Links/main.link "55555
+# the Lua can be read but not changed
+click 34 1
+until term Nodes
+type zzz
+until term KovaLink wrote this
+tshot link_lua
+wait 15
+hasnt computer/kova_games/Links/main.lua zzz
+click 3 1
+until term When it starts
+# without the player there is a mistake, and F5 shows it
+click 30 3
+up 30 3
+tap 261
+until term Nothing makes a "player"
+tap 294
+wait 5
+tshot link_mistake
+absent term Stop
+tap 341+90
+wait 15
+absent term Nothing makes
+# the disk gets both files
+insert floppy
+wait 15
+click 40 1
+until term blank disk
+tap 257
+until term Done!
+file floppy/main.link
+file floppy/main.lua
+tap 257
+until term When it starts
+# the example game
+click 3 1
+until term Your games
+tap 257
+until term Start with
+tap 264 264 257
+until term What is it called?
+type Catcher
+tap 257
+until term When it starts
+wait 15
+tshot link_example
+scroll 3
+scroll 3
+wait 2
+tshot link_example2
+perfreset
+wait 60
+perf
+tap 294
+until term Stop
+wait 40
+shot link_catcher
+tshot link_catcher_term
+tap 294
+until term Every so often
+# an older file without its Lua; join two steps by clicking one dot and then the other
+click 3 1
+until term Your games
+click 5 6
+until term When pressed
+wait 15
+has computer/kova_games/Crash/main.lua function on.press_3
+click 43 11
+up 43 11
+wait 2
+click 25 14
+up 25 14
+wait 20
+has computer/kova_games/Crash/main.link type = "remove", x = 24, y = 9, set = { ["thing"] = "player" }, to = { ["then"] = 5 }
+# pull it off again, and undo that
+tap 294
+until term Stop
+wait 5
+key 32
+keyup 32
+until term This thing is not in the game
+wait 2
+tshot link_crash
