@@ -61,6 +61,8 @@ The bottom line explains the node you have chosen.
 - **Drawing:** fill the screen, draw all things, write, write in the middle, write small, draw a box, draw an outline, draw a picture
 - **Values:** maths, compare, and / or, not, is it held down, is the key down, random number, join text, round and more, pick, seconds played
 - **Variables:** set, change, get, save (keeps it on the cartridge), get saved
+- **Lists:** make a list, add to list, change item on list, remove item from list, for each item on list, item on list, length of list,
+  find on list
 - **Sound:** play a sound, play a note
 - **Other:** note (only for you to read), Lua, Lua value
 
@@ -73,6 +75,11 @@ Good to know:
 - *Repeat until* does its steps once every frame, so the rest of the game goes on meanwhile. It stops when a white wire sets off its
   **until** arrow. That wire can come from an event, such as *When pressed*, or from an *If* among its own steps. Starting it again while it
   is still going does nothing.
+- **Lists** keep many values in order, such as the places of a snake's tail. Like variables, they have names and start empty.
+  Item 1 is the first one, -1 the last, -2 the one before it. An item that isn't there is 0.
+- *Are they touching?* also says which side of *thing* touches *other*: **up**, **down**, **left** or **right**. Things count as touching
+  when they share an edge, so a player standing on a floor touches it with **down**. To make something fall, move it down every frame
+  unless it touches the floor with **down**.
 - *When called* and *Call* make your own block, so that you can use the same nodes in several places.
 
 ## The Lua behind it

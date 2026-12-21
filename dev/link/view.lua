@@ -86,7 +86,7 @@ local function menu(back, fits, done)
     local plain = not fits and query:match("^%s*$")
     for i, g in ipairs(nodes.groups) do
       local on = plain and i == group
-      put(2, i * 2 + 1, " " .. g[1] .. (" "):rep(10 - #g[1]), on and BLACK or g[2], on and g[2] or BLACK)
+      put(2, i + 2, " " .. g[1] .. (" "):rep(10 - #g[1]), on and BLACK or g[2], on and g[2] or BLACK)
     end
     v.top = math.max(v.at - room(), math.min(v.top, v.at - 1), 0)
     for i = 1, room() do
@@ -121,8 +121,8 @@ local function menu(back, fits, done)
   function v.click(_, x, y)
     if y == 1 then if x <= 8 then back() end return end
     if x < 13 then
-      local i = math.floor((y - 1) / 2)
-      if y % 2 == 1 and nodes.groups[i] and not fits then
+      local i = y - 2
+      if nodes.groups[i] and not fits then
         group, query = i, ""
         search()
       end
@@ -342,7 +342,7 @@ function view.open(d, o)
     end
     ui.list { title = nodes.by[n.type].title .. (pin.label ~= "" and ": " .. pin.label or ""), back = back, rows = rows }
   end
-  local LISTS = { colour = true, choice = true, var = true, kind = true, block = true, prop = true, thing = true }
+  local LISTS = { colour = true, choice = true, var = true, list = true, kind = true, block = true, prop = true, thing = true }
   local function fillIn(n, pin)
     if pin.type == "yes" then change(function() n.set[pin.key] = not n.set[pin.key] end)
     elseif pin.type == "pic" then

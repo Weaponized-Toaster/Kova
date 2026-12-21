@@ -1,10 +1,17 @@
-# Kova 2.1: Repeat until
+# Kova 2.2: lists, and which side
 
-KovaLink has a new node in **Flow**: **Repeat until**.
+Two new things in KovaLink:
 
-It repeats the steps on its **each** arrow, once every frame, until a white wire sets off its **until** arrow. That can be an event, such as
-*When pressed* or *When things touch*, or an *If* among its own steps. Then it goes on with the arrow in its title. The rest of the game
-keeps running meanwhile.
+- **Lists**, a new group of nodes. A list keeps many values in order, such as the places of a snake's tail or a row of high scores.
+  Make a list, add to it at the start or the end, change, find or remove an item, get its length, and go through every item.
+  Item -1 is the last one.
+- **Are they touching?** now also says **which side** of the thing touches the other one: up, down, left or right. To make a player fall,
+  move it down every frame, unless it touches the ground with its **down** side.
+
+Things that only share an edge now count as touching, so a player standing exactly on a floor touches it.
+
+Also new since 2.0: **Repeat until**, which repeats every frame until a white wire sets off its **until** arrow, and right-clicking a wire
+deletes it.
 
 ## New to KovaLink?
 

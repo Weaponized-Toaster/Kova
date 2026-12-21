@@ -3,17 +3,18 @@
 -- A node has ins (what goes in) and outs. An in is { key, label, type, first value, choices }.
 -- Types with a pin, so a wire can go in:  num text yes thing any colour
 --   flow: another arrow for white wires, besides the one in the title
--- Types that are only filled in:          kind pic var block prop key choice
+-- Types that are only filled in:          kind pic var list block prop key choice
 -- run: the Lua of a step.  value (or values, one for each out): the Lua of a value.
+--   values: for a node with several outs, the Lua of each one but the first.
 --   $key is replaced by what goes in, and @key by the place that keeps this step's own out.
 --   Instead of text they can be functions. c is the writer from compile.lua.
 -- use: the helpers it needs, from compile.lua.
 local nodes = { list = {}, by = {} }
 
-local ORANGE, SKY, YELLOW, LIME, PINK, SILVER, CYAN, PURPLE = 1, 3, 4, 5, 6, 8, 9, 10
+local ORANGE, MAGENTA, SKY, YELLOW, LIME, PINK, SILVER, CYAN, PURPLE = 1, 2, 3, 4, 5, 6, 8, 9, 10
 nodes.groups = {
   { "Events", ORANGE }, { "Flow", SKY }, { "Things", CYAN }, { "Drawing", PINK }, { "Values", LIME },
-  { "Variables", YELLOW }, { "Sound", PURPLE }, { "Other", SILVER },
+  { "Variables", YELLOW }, { "Lists", MAGENTA }, { "Sound", PURPLE }, { "Other", SILVER },
 }
 nodes.pins = { flow = 0, num = LIME, text = PINK, yes = YELLOW, thing = CYAN, any = SILVER, colour = ORANGE }
 
@@ -160,8 +161,12 @@ node("prop", "Get its", "x, y, size, picture, kind or your own.",
   { ins = { thing(), { "name", "what", "prop", "x" } }, outs = { { "value", "", "any" } }, use = { "prop" }, value = "prop($thing, $name)" })
 node("first", "The first", "The oldest thing of a kind.", { ins = { { "kind", "kind", "kind", "player" } }, outs = { { "thing", "", "thing" } }, use = { "the" }, value = "the($kind)" })
 node("count", "How many", "Counts the things of a kind.", { ins = { { "kind", "kind", "kind", "enemy" } }, outs = { { "value", "", "num" } }, use = { "all" }, value = "#all($kind)" })
-node("touching", "Are they touching?", "Yes if two things overlap.",
-  { ins = { thing(), { "other", "other", "thing", "enemy" } }, outs = { { "value", "", "yes" } }, use = { "touching" }, value = "touching($thing, $other)" })
+node("touching", "Are they touching?", "Yes if they touch, and on which side of thing.", {
+  ins = { thing(), { "other", "other", "thing", "enemy" } },
+  outs = { { "value", "", "yes" }, { "up", "up", "yes" }, { "down", "down", "yes" }, { "left", "left", "yes" }, { "right", "right", "yes" } },
+  use = { "touching" }, value = "touching($thing, $other)",
+  values = { up = 'side($thing, $other, "up")', down = 'side($thing, $other, "down")', left = 'side($thing, $other, "left")', right = 'side($thing, $other, "right")' },
+})
 node("outside", "Is it off screen?", "Yes if no part of the thing can be seen.", { ins = { thing() }, outs = { { "value", "", "yes" } }, use = { "outside" }, value = "outside($thing)" })
 node("distance", "Distance", "How far apart two things are.",
   { ins = { thing(), { "other", "other", "thing", "enemy" } }, outs = { { "value", "", "num" } }, use = { "distance" }, value = "distance($thing, $other)" })
@@ -230,6 +235,34 @@ node("saved", "Get saved", "What was saved, or 0.", { ins = { { "name", "name", 
 ---------------------------------------------------------------- sound
 
 group = nodes.groups[7]
+-- Item numbers start at 1. -1 is the last item, -2 the one before it.
+local LIST = { "list", "list", "list", "items" }
+local function list() return { table.unpack(LIST) } end
+local NUMBER = { "number", "number", "num", 1 }
+local function number() return { table.unpack(NUMBER) } end
+node("makelist", "Make a list", "Starts a list with nothing on it.", { ins = { list() }, use = { "lists" }, run = "lists[$list] = {}" })
+node("additem", "Add to list", "Puts it on the end of a list, or the start.", {
+  ins = { list(), { "value", "add", "any", 1 }, { "where", "at the", "choice", "end", { "end", "start" } } },
+  use = { "lists" }, run = 'addItem($list, $value, "$where")' })
+node("setitem", "Change item on list", "Puts something else in an item's place.",
+  { ins = { list(), number(), { "value", "to", "any", 1 } }, use = { "lists" }, run = "setItem($list, $number, $value)" })
+node("removeitem", "Remove item from list", "Takes it out. The ones after it move up.",
+  { ins = { list(), number() }, use = { "lists" }, run = "removeItem($list, $number)" })
+node("eachitem", "For each item on list", "Runs each for every item, from the first.", {
+  ins = { list() }, outs = { { "each", "each", "flow" }, { "item", "item", "any" }, { "number", "number", "num" } }, use = { "lists" },
+  run = function(c, n)
+    c.put("for number, item in ipairs { table.unpack(listOf($list)) } do")
+    c.inside("each", "@item, @number = item, number")
+    c.put("end")
+  end,
+})
+node("item", "Item on list", "What is in that place, or 0 if nothing is.",
+  { ins = { list(), number() }, outs = { { "value", "", "any" } }, use = { "lists" }, value = "itemOf($list, $number)" })
+node("length", "Length of list", "How many items are on the list.", { ins = { list() }, outs = { { "value", "", "num" } }, use = { "lists" }, value = "#listOf($list)" })
+node("finditem", "Find on list", "Where it first is on the list, or 0.",
+  { ins = { list(), { "value", "find", "any", 1 } }, outs = { { "value", "", "num" } }, use = { "lists" }, value = "findItem($list, $value)" })
+
+group = nodes.groups[8]
 node("effect", "Play a sound", "Plays a ready-made sound. Needs a speaker.", {
   ins = { { "sound", "sound", "choice", "coin", { "coin", "jump", "hurt", "shoot", "boom", "win", "lose" } } },
   run = function(c, n) c.put("k.play(" .. (EFFECTS[n.set.sound] or EFFECTS.coin) .. ")") end,
@@ -242,7 +275,7 @@ node("note", "Play a note", "Pitch goes from 0, low, to 24, high.", {
 
 ---------------------------------------------------------------- other
 
-group = nodes.groups[8]
+group = nodes.groups[9]
 node("remark", "Note", "Only for you to read. It does nothing.", { ins = { { "text", "", "text", "write here" } }, remark = true })
 nodes.by.remark.ins.text.pin = false
 node("lua", "Lua", "Runs a line of Lua. Variables are in var.", { ins = { { "code", "", "text", "var.score = 0" } }, run = function(c, n) c.put((n.set.code:gsub("[$@]", "%%%0"))) end, lua = "%s" })

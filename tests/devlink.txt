@@ -95,7 +95,7 @@ has computer/kova_games/Links/main.link x = 26, y = 11
 click 5 14 2
 up 5 14
 until term Type to search
-click 3 11
+click 3 7
 wait 2
 click 20 3
 until term When it starts
@@ -268,3 +268,17 @@ up 25 3
 wait 25
 hasnt computer/kova_games/Loop/main.link into =
 has computer/kova_games/Loop/main.link type = "press", x = 2, y = 9, set = { ["button"] = "a" }, to = { ["then"] = 2 }
+# the Lists group, and the sides of Are they touching?
+click 30 15 2
+up 30 15
+until term Type to search
+click 3 9
+until term Make a list
+tshot link_lists
+type are they
+until term Are they touching?
+tap 257
+until term Yes if they touch
+wait 25
+tshot link_sides
+has computer/kova_games/Loop/main.link type = "touching"

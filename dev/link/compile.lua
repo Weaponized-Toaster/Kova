@@ -95,11 +95,22 @@ local function prop(thing, name)
   return thing[name] or 0
 end]] },
   { "touching", { "area" }, [[
+-- Things touch if they overlap, or share part of an edge.
 local function touching(a, b)
   if not a or not b or a == b then return false end
   local aw, ah = area(a)
   local bw, bh = area(b)
-  return a.x < b.x + bw and b.x < a.x + aw and a.y < b.y + bh and b.y < a.y + ah
+  local across = math.min(a.x + aw, b.x + bw) - math.max(a.x, b.x)
+  local down = math.min(a.y + ah, b.y + bh) - math.max(a.y, b.y)
+  return across >= 0 and down >= 0 and (across > 0 or down > 0)
+end
+-- Does a touch b with its up, down, left or right side? The side that went in least is the one.
+local function side(a, b, which)
+  if not touching(a, b) then return false end
+  local aw, ah = area(a)
+  local bw, bh = area(b)
+  local depth = { down = a.y + ah - b.y, up = b.y + bh - a.y, right = a.x + aw - b.x, left = b.x + bw - a.x }
+  return depth[which] == math.min(depth.down, depth.up, depth.right, depth.left)
 end]] },
   { "outside", { "area" }, [[
 local function outside(thing)
@@ -152,6 +163,40 @@ local function runLoops()
       l.done()
     end
   end
+end]] },
+  { "lists", {}, [[
+local function listOf(name)
+  if not lists[name] then lists[name] = {} end
+  return lists[name]
+end
+local function spot(list, number) -- -1 is the last item
+  number = math.floor(number)
+  if number < 0 then number = #list + number + 1 end
+  return number
+end
+local function addItem(name, value, where)
+  local list = listOf(name)
+  table.insert(list, where == "start" and 1 or #list + 1, value)
+end
+local function setItem(name, number, value)
+  local list = listOf(name)
+  number = spot(list, number)
+  if number >= 1 and number <= #list then list[number] = value end
+end
+local function removeItem(name, number)
+  local list = listOf(name)
+  number = spot(list, number)
+  if number >= 1 and number <= #list then table.remove(list, number) end
+end
+local function itemOf(name, number)
+  local list = listOf(name)
+  local found = list[spot(list, number)]
+  if found == nil then return 0 end
+  return found
+end
+local function findItem(name, value)
+  for number, item in ipairs(listOf(name)) do if item == value then return number end end
+  return 0
 end]] },
   { "wait", {}, [[
 local function wait(seconds, val, later)
@@ -218,18 +263,27 @@ local function translate(d, source, result)
   end
   for _, n in ipairs(events) do walk(n) end
 
-  local function ranBefore(id, n) -- did step `id` run before n?
-    local seen, todo = {}, { n.id }
-    while #todo > 0 do
-      for _, b in ipairs(before[table.remove(todo)] or {}) do
-        if b == id then return true end
-        if not seen[b] then
-          seen[b] = true
-          todo[#todo + 1] = b
+  -- Did step `id` run before n, whichever way the white wires got to n?
+  local function ranBefore(id, n)
+    local known = {}
+    local function every(x) -- does every way back from x pass through id?
+      if x == id then return true end
+      if known[x] ~= nil then return known[x] end
+      known[x] = true -- a way that goes round in a circle doesn't count
+      local ways = 0
+      for _, b in ipairs(before[x] or {}) do
+        if live[b] then
+          ways = ways + 1
+          if not every(b) then
+            known[x] = false
+            return false
+          end
         end
       end
+      known[x] = ways > 0
+      return known[x]
     end
-    return false
+    return n.id ~= id and every(n.id)
   end
 
   local function blocks(n)
@@ -282,7 +336,8 @@ local function translate(d, source, result)
         if busy[s.id] then fail(s, "This value needs itself.") end
         busy[s.id], live[s.id] = true, true
         use(def.use)
-        code = fill(s, type(def.value) == "function" and def.value(s) or def.value)
+        local v = def.values and def.values[wire[2]] or def.value
+        code = fill(s, type(v) == "function" and v(s) or v)
         busy[s.id] = nil
       end
       if #code > 20000 then fail(n, "This is too much for one value. Use Set to split it up.") end
@@ -387,7 +442,7 @@ local function translate(d, source, result)
   put("local function start()")
   depth = 1
   put("var = {" .. (#vars > 0 and " " .. table.concat(vars, ", ") .. " " or "") .. "}")
-  put("things, waiting, loops, again = {}, {}, {}, false")
+  put("things, waiting, loops, lists, again = {}, {}, {}, {}, false")
   each("start", plain(""))
   depth = 0
   put("end")
@@ -434,7 +489,7 @@ local function translate(d, source, result)
 
   local head = {
     "-- Made by KovaLink from " .. source .. ". Change it there: this file is written again every time.",
-    "local g = k.g", "local var, things, waiting, loops, again", "local on = {}", "local pictures = {",
+    "local g = k.g", "local var, things, waiting, loops, lists, again", "local on = {}", "local pictures = {",
   }
   for _, name in ipairs(sorted(d.pictures)) do
     head[#head + 1] = "  [" .. quote(name) .. "] = g.newSprite {"

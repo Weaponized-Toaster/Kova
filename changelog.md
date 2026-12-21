@@ -2,6 +2,12 @@
 
 Every version of Kova, newest first. For more about the newest one, see [latest.md](latest.md).
 
+## 2.2
+- KovaLink: Lists, a new group: make a list, add, change, remove, find, length, and for each item
+- KovaLink: Are they touching? says on which side, up, down, left or right
+- KovaLink: things that only share an edge count as touching
+- KovaLink: a value from a step only works if every way to it runs that step first
+
 ## 2.1
 - KovaLink: new Repeat until node, which goes on until a wire sets off its until arrow
 

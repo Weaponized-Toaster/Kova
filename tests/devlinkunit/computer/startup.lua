@@ -139,6 +139,57 @@ local function run()
   local dr, un, bx = d:add("draw", 0, 0), d:add("until", 0, 0), d:add("box", 0, 0)
   d:connect(dr, "then", un, "flow") d:connect(un, "each", bx, "flow") is(problem(d), "This only works in When drawing.", "drawing in a loop")
 
+  -- lists: a tail like Snake's, with new places at the start and the oldest taken off the end
+  d = new()
+  local tick, add, cut, each, sum, item, len, find, setit = d:add("frame", 0, 0), d:add("additem", 0, 0), d:add("removeitem", 0, 0), d:add("eachitem", 0, 0),
+    d:add("change", 0, 0), d:add("item", 0, 0), d:add("length", 0, 0), d:add("finditem", 0, 0), d:add("setitem", 0, 0)
+  local secs, many, first, last, where = d:add("seconds", 0, 0), d:add("set", 0, 0), d:add("set", 0, 0), d:add("set", 0, 0), d:add("set", 0, 0)
+  add.set.list, add.set.where, cut.set.list, cut.set.number, each.set.list, sum.set.name = "tail", "start", "tail", -1, "tail", "sum"
+  many.set.name, first.set.name, last.set.name, where.set.name = "many", "first", "last", "where"
+  item.set.list, len.set.list, find.set.list, find.set.value, setit.set.list, setit.set.number, setit.set.value = "tail", "tail", "tail", 3, "tail", -1, 99
+  d:connect(tick, "then", add, "flow") d:connect(secs, "value", add, "value")
+  local iff, cmp, lenB = d:add("if", 0, 0), d:add("compare", 0, 0), d:add("length", 0, 0)
+  lenB.set.list, cmp.set.op, cmp.set.b = "tail", ">", 3
+  d:connect(lenB, "value", cmp, "a") d:connect(cmp, "value", iff, "test")
+  d:connect(add, "then", iff, "flow") d:connect(iff, "yes", cut, "flow") d:connect(iff, "then", each, "flow")
+  d:connect(each, "each", sum, "flow") d:connect(each, "item", sum, "by") sum.to = {}
+  d:connect(each, "then", many, "flow") d:connect(len, "value", many, "value")
+  d:connect(many, "then", first, "flow") d:connect(item, "value", first, "value")
+  d:connect(first, "then", where, "flow") d:connect(find, "value", where, "value")
+  d:connect(where, "then", setit, "flow") d:connect(setit, "then", last, "flow")
+  local lastItem = d:add("item", 0, 0) lastItem.set.list, lastItem.set.number = "tail", -1 d:connect(lastItem, "value", last, "value")
+  step = play(d)
+  var = step(100)
+  is(var.many, 3, "the tail stays 3 long") is(var.first, 5, "newest first") is(var.where, 0, "3 is gone") is(var.last, 99, "change the last")
+  var = step(1) is(var.where, 0, "find")
+  assert(var.sum > 0, "for each item adds them up")
+  d = new()
+  local get, set = d:add("item", 0, 0), d:add("set", 0, 0)
+  get.set.list, get.set.number = "none", 5
+  d:connect(d:add("start", 0, 0), "then", set, "flow") d:connect(get, "value", set, "value") set.set.name = "x"
+  is(play(d)().x, 0, "an empty place is 0")
+
+  -- falling until standing on something, with the sides of Are they touching?
+  d = new()
+  d.pictures.box = { "5555", "5555", "5555", "5555" }
+  d.pictures.floor = { ("5"):rep(16) }
+  local go, me, ground = d:add("start", 0, 0), d:add("make", 0, 0), d:add("make", 0, 0)
+  me.set.picture, me.set.x, me.set.y = "box", 20, 10
+  ground.set.kind, ground.set.picture, ground.set.x, ground.set.y = "ground", "floor", 10, 50
+  d:connect(go, "then", me, "flow") d:connect(me, "then", ground, "flow")
+  local fall, touch, iff, record = d:add("move", 0, 0), d:add("touching", 0, 0), d:add("if", 0, 0), d:add("set", 0, 0)
+  fall.set.x, fall.set.y, touch.set.other, record.set.name = 0, 1.5, "ground", "y"
+  d:connect(d:add("frame", 0, 0), "then", iff, "flow") d:connect(touch, "down", iff, "test") d:connect(iff, "no", fall, "flow")
+  local where = d:add("prop", 0, 0) where.set.name = "y"
+  d:connect(iff, "then", record, "flow") d:connect(where, "value", record, "value")
+  for _, side in ipairs { "up", "left", "right", "value" } do
+    local s = d:add("set", 0, 0) s.set.name = side
+    d:connect(touch, side, s, "value") d:connect(record, "then", s, "flow") record = s
+  end
+  var = play(assert(doc.open(d:text())))(60)
+  assert(var.y >= 46 and var.y <= 46.5, "stands on the floor: " .. var.y)
+  is(var.value, true, "touching") is(var.up, false, "not up") is(var.left, false, "not left") is(var.right, false, "not right")
+
   -- mistakes name the node
   d = new()
   local f, box = d:add("frame", 0, 0), d:add("box", 5, 0)
@@ -154,6 +205,9 @@ local function run()
   d:connect(m, "thing", move, "thing") is(problem(d), 'Put "Make a thing" before this on the wire.', "too early")
   d:connect(f, "then", m, "flow") is(problem(d), "Choose a picture.", "picture") d.pictures.p, m.set.picture = { "5" }, "p"
   d:connect(m, "then", move, "flow") is(problem(d), "none", "fixed")
+  local other = d:add("start", 0, 0) d:connect(other, "then", move, "flow")
+  is(problem(d), 'Put "Make a thing" before this on the wire.', "another way in skips it")
+  other.to = {} is(problem(d), "none", "fixed again")
   local sum = d:add("math", 0, 0) d:connect(sum, "value", sum, "a") d:connect(sum, "value", move, "x")
   is(problem(d), "This value needs itself.", "value circle")
   sum.from = {}
