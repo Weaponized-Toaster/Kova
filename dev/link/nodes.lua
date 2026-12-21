@@ -95,11 +95,14 @@ node("if", "If", "Runs yes or no, and then what comes after.", {
   end,
 })
 node("repeat", "Repeat", "Runs each a number of times. Count starts at 1.", {
-  ins = { { "times", "times", "num", 10 } }, outs = { { "each", "each", "flow" }, { "count", "count", "num" } },
+  ins = { { "times", "times", "num", 10 } }, outs = { { "each", "each", "flow" }, { "count", "count", "num" } }, use = { "repeat" },
+  later = true, -- what follows it is inside its Lua, so it can wait for a Wait in each
   run = function(c, n)
-    c.put("for i = 1, $times do")
+    c.put("repeatTimes($times, val, function(val, i)")
     c.inside("each", "@count = i")
-    c.put("end")
+    c.put("end, function(val)")
+    c.inside("then")
+    c.put("end)")
   end,
 })
 node("until", "Repeat until", "Repeats every frame. A wire into until stops it.", {

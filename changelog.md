@@ -2,6 +2,9 @@
 
 Every version of Kova, newest first. For more about the newest one, see [latest.md](latest.md).
 
+## 2.4
+- KovaLink: Repeat and Repeat until wait for a Wait in their steps before they go round again, or go on
+
 ## 2.3
 - KovaLink: When a thing is made, and When a thing is removed
 - KovaLink: Flip, to mirror a thing's picture left to right or upside down

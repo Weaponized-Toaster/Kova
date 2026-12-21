@@ -72,6 +72,8 @@ Good to know:
 - A thing has `x`, `y`, `size`, `picture` and `kind`. *Set its* can also give it anything else, such as `health`.
 - The dots that a step gives out, such as *thing* on *Make a thing*, only work further along the same white wire.
 - *If*, *Repeat*, *Repeat until* and *For each thing* have more than one arrow. The one in the title goes on after they are done.
+- If the steps of *Repeat* or *Repeat until* start a *Wait*, the next round waits until it is done, and so does the arrow in the
+  title. That counts Waits started by other Waits, and repeats inside it too. Without a Wait, *Repeat* does all its rounds at once.
 - *Repeat until* does its steps once every frame, so the rest of the game goes on meanwhile. It stops when a white wire sets off its
   **until** arrow. That wire can come from an event, such as *When pressed*, or from an *If* among its own steps. Starting it again while it
   is still going does nothing.

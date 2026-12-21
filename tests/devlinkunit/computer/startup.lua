@@ -209,6 +209,28 @@ local function run()
   pressed.a = true var = step(1) pressed.a = nil is(var.gone, 1, "removed")
   var = step(1) is(var.gone, 1, "once")
 
+  -- a Repeat waits for a Wait in its steps before it goes round again, and before it goes on
+  d = new()
+  local go, rep, count, wt, done, fin = d:add("start", 0, 0), d:add("repeat", 0, 0), d:add("change", 0, 0), d:add("wait", 0, 0), d:add("change", 0, 0), d:add("set", 0, 0)
+  rep.set.times, count.set.name, wt.set.seconds, done.set.name, fin.set.name, fin.set.value = 3, "count", 0.5, "done", "finished", 1
+  d:connect(go, "then", rep, "flow") d:connect(rep, "each", count, "flow") d:connect(count, "then", wt, "flow")
+  d:connect(wt, "later", done, "flow") d:connect(rep, "then", fin, "flow")
+  step = play(d)
+  var = step(1) is(var.count, 1, "one round") is(var.finished, 0, "not yet")
+  var = step(14) is(var.count, 2, "the second round after the wait") is(var.done, 1, "")
+  var = step(25) is(var.count, 3, "three rounds") is(var.done, 3, "every wait done") is(var.finished, 1, "then it goes on")
+  var = step(40) is(var.count, 3, "and stops")
+  -- with no Wait, it is all done at once
+  wt.to = {} d:connect(count, "then", d:add("frame", 0, 0) and done, "flow")
+  var = play(d)(1) is(var.count, 3, "at once") is(var.finished, 1, "")
+  -- Repeat until too
+  d = new()
+  local loopy, n, w2 = d:add("until", 0, 0), d:add("change", 0, 0), d:add("wait", 0, 0)
+  n.set.name, w2.set.seconds = "n", 0.25
+  d:connect(d:add("start", 0, 0), "then", loopy, "flow") d:connect(loopy, "each", n, "flow") d:connect(n, "then", w2, "flow")
+  var = play(d)(21)
+  assert(var.n >= 3 and var.n <= 5, "Repeat until waits too: " .. var.n)
+
   -- mistakes name the node
   d = new()
   local f, box = d:add("frame", 0, 0), d:add("box", 5, 0)

@@ -1,4 +1,12 @@
-# Kova 2.3: the camera, flipping, and two events
+# Kova 2.4: repeats wait for Wait
+
+In KovaLink, **Repeat** and **Repeat until** now wait for a **Wait** in their steps. While one is still waiting, they don't go round
+again, and the arrow in their title doesn't go on yet. So *Repeat 10 times: move right 1, wait 0.1 seconds* moves smoothly for one
+second, then goes on.
+
+Without a Wait inside, *Repeat* still does all its rounds at once, in one frame.
+
+## Kova 2.3: the camera, flipping, and two events
 
 New in KovaLink:
 

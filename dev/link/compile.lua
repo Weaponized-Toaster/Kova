@@ -171,21 +171,66 @@ local function save(name, value)
   saved[name] = value
   k.save(saved)
 end]] },
-  { "loop", {}, [[
+  { "jobs", {}, [[
+-- A Repeat or Repeat until doesn't go round again, or go on, while a Wait its steps started is still waiting.
+local owner -- the repeat whose steps are running now
+local function join(job) -- job belongs to the repeat that is running
+  job.parent, job.pending = owner, 0
+  if owner then owner.pending = owner.pending + 1 end
+end
+local function leave(job) -- job is done
+  local parent = job.parent
+  if not parent then return end
+  parent.pending = parent.pending - 1
+  if parent.pending == 0 and parent.resume then
+    local resume = parent.resume
+    parent.resume = nil
+    resume()
+  end
+end
+local function as(job, f, ...)
+  local was = owner
+  owner = job
+  f(...)
+  owner = was
+end]] },
+  { "repeat", { "jobs" }, [[
+local function repeatTimes(times, val, each, done)
+  local job, i = {}, 0
+  join(job)
+  local function go()
+    while i + 1 <= times do
+      i = i + 1
+      as(job, each, val, i)
+      if job.pending > 0 then -- a Wait is going: go on when it is done
+        job.resume = go
+        return
+      end
+    end
+    as(job.parent, done, val)
+    leave(job)
+  end
+  go()
+end]] },
+  { "loop", { "jobs" }, [[
 -- One round every frame, so that other events can stop it.
 local function loop(id, val, each, done)
   for _, l in ipairs(loops) do if l.id == id then return end end -- it is already going
   local copy = {}
   for name, value in pairs(val) do copy[name] = value end
-  loops[#loops + 1] = { id = id, each = function() each(copy) end, done = function() done(copy) end }
+  local l = { id = id }
+  join(l)
+  l.each = function() as(l, each, copy) end
+  l.done = function() as(l.parent, done, copy) leave(l) end
+  loops[#loops + 1] = l
 end
 local function stop(id)
   for _, l in ipairs(loops) do if l.id == id then l.stop = true end end
 end
 local function runLoops()
   for _, l in ipairs { table.unpack(loops) } do
-    if not l.stop then l.each() end
-    if l.stop then
+    if not l.stop and l.pending == 0 then l.each() end
+    if l.stop and l.pending == 0 then
       for i = #loops, 1, -1 do if loops[i] == l then table.remove(loops, i) end end
       l.done()
     end
@@ -225,11 +270,17 @@ local function findItem(name, value)
   for number, item in ipairs(listOf(name)) do if item == value then return number end end
   return 0
 end]] },
-  { "wait", {}, [[
+  { "wait", { "jobs" }, [[
 local function wait(seconds, val, later)
   local copy = {}
   for name, value in pairs(val) do copy[name] = value end
-  waiting[#waiting + 1] = { frames = seconds * 20, run = function() later(copy) end }
+  local w = { frames = seconds * 20 }
+  join(w)
+  w.run = function()
+    as(w.parent, later, copy)
+    leave(w)
+  end
+  waiting[#waiting + 1] = w
 end
 local function countDown()
   local now = waiting
