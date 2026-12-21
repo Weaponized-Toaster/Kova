@@ -39,6 +39,7 @@ def classpath():
 def main():
     sys.stdout.reconfigure(errors="replace")
     manifest.write()
+    manifest.version_site()
     subprocess.run(["node", ROOT / "tools/robot.mjs", "own"], check=True)  # keeps Kova's games on the website up to date
     cp, out = classpath(), CACHE / "classes"
     out.mkdir(parents=True, exist_ok=True)

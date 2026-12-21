@@ -1,7 +1,7 @@
 // Shared by the website and the submission robot (tools/robot.mjs): reading, checking and packing Kova games.
 // check() must find the same things as src/kova/verify.lua. tests/verify/cases.txt keeps the two in step.
 
-import { sensitive } from "./words.js";
+import { sensitive } from "./words.js?v=e842f2fb";
 
 const FILES = "tries to use this computer's files", NET = "tries to use the internet", RUN = "tries to run other programs";
 const OUT = "tries to control other devices", CODE = "tries to load hidden code", AROUND = "tries to get around Kova's protection";

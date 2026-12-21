@@ -74,6 +74,7 @@ Want to make your own? See [Making games](docs/MAKING_GAMES.md).
 ## Running the website
 
 GitHub Pages serves `docs/`. The header and footer are the same in every `.html` file there, so change them in all of them.
+After changing the website, run `python tools/manifest.py` before pushing, so that browsers don't mix old and new files.
 A game shared there arrives as an issue, which `.github/workflows/games.yml` checks.
 Games with sensitive words are blocked and their issue is closed.
 The words are in `docs/words.js`. Pictures can't be checked, so the comment on the issue lists them.

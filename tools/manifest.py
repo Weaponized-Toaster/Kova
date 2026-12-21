@@ -1,4 +1,7 @@
-"""Write files.txt, the list of files that Installer.lua downloads. tools/test.py does this on every run."""
+"""Write files.txt, the list of files that Installer.lua downloads, and give the website's files their version.
+tools/test.py does this on every run."""
+import hashlib
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,5 +24,19 @@ def write():
     (ROOT / "files.txt").write_text("".join(lines), encoding="utf-8", newline="\n")
 
 
+def version_site():
+    """Browsers keep files for 10 minutes. With ?v= in their addresses, a new page never runs with old scripts."""
+    link = re.compile(r"""(["'](?:\./)?[a-z]+\.(?:js|css))(?:\?v=[0-9a-f]+)?(?=["'])""")
+    docs = ROOT / "docs"
+    files = {p: p.read_text(encoding="utf-8") for ext in ("html", "js", "css") for p in sorted(docs.glob(f"*.{ext}"))}
+    plain = {p: link.sub(r"\1", text) for p, text in files.items()}
+    version = hashlib.sha256("".join(plain[p] for p in plain if p.suffix != ".html").encode()).hexdigest()[:8]
+    for p, text in plain.items():
+        new = link.sub(rf"\1?v={version}", text)
+        if new != files[p]:
+            p.write_text(new, encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
     write()
+    version_site()

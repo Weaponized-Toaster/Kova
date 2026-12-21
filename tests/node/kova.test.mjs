@@ -59,9 +59,13 @@ const frames = new Set(), pages = readdirSync(new URL("docs", root)).filter(n =>
 for (const page of pages) {
   const html = read("docs/" + page);
   frames.add([/<header>[^]*<\/header>/, /<footer>[^]*<\/footer>/].map(r => r.exec(html)[0]).join("").replace(' aria-current="page"', ""));
-  for (const [, link] of html.matchAll(/(?:href|src)="(?!https?:|data:)([^"]+)"/g)) assert.ok(link === "./" || existsSync(new URL("docs/" + link, root)), `${page} links to ${link}`);
+  for (const [, link] of html.matchAll(/(?:href|src)="(?!https?:|data:)([^"]+)"/g)) assert.ok(link === "./" || existsSync(new URL("docs/" + link.split("?")[0], root)), `${page} links to ${link}`);
   for (const [, link] of html.matchAll(/Weaponized-Toaster\/Kova\/(?:blob|raw)\/main\/([^"]+)"/g)) assert.ok(existsSync(new URL(link, root)), `${page} links to ${link}`);
 }
+// Browsers must never mix old and new scripts.
+const versions = readdirSync(new URL("docs", root)).filter(n => /\.(html|js)$/.test(n))
+  .flatMap(n => [...read("docs/" + n).matchAll(/["'](?:\.\/)?[a-z]+\.(?:js|css)(\?v=[0-9a-f]{8})?["']/g)].map(m => m[1]));
+assert.ok(versions.length > 12 && versions[0] && new Set(versions).size === 1, "run tools/manifest.py: the website's files have different versions");
 assert.ok(pages.length === 5 && frames.size === 1, "the pages' headers or footers differ");
 // A new version needs its notes.
 const version = read("src/kova/version.txt").trim();

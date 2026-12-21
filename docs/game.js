@@ -1,6 +1,6 @@
 // The page of one game: game.html?id=2
-import { checkContent, decode } from "./kova.js";
-import { $, GAMES, cartridge, clean, el, verdict } from "./site.js";
+import { checkContent, decode } from "./kova.js?v=e842f2fb";
+import { $, GAMES, cartridge, clean, el, verdict } from "./site.js?v=e842f2fb";
 
 function code(game, files) {
   if (checkContent(files).length) return [el("p", { className: "warned" }, "Its files are hidden, because they have sensitive content.")];

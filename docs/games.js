@@ -1,5 +1,5 @@
 // The list of games, on the home page (only the newest) and the games page.
-import { $, GAMES, cartridge, clean, el } from "./site.js";
+import { $, GAMES, cartridge, clean, el } from "./site.js?v=e842f2fb";
 
 const search = $("search"), most = $("grid").dataset.most ?? Infinity;
 let games = [];

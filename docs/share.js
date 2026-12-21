@@ -1,6 +1,6 @@
 // The page for sharing a game.
-import { check, checkPublic, pack, readGame, toText } from "./kova.js";
-import { $, REPO, el, verdict } from "./site.js";
+import { check, checkPublic, pack, readGame, toText } from "./kova.js?v=e842f2fb";
+import { $, REPO, el, verdict } from "./site.js?v=e842f2fb";
 
 // list: [{path, file}]. The game is the folder that has kova.cart in it.
 async function take(list) {

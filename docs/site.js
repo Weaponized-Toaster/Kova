@@ -1,5 +1,5 @@
 // What the pages have in common.
-import { checkPublic } from "./kova.js";
+import { checkPublic } from "./kova.js?v=e842f2fb";
 
 export const REPO = "Weaponized-Toaster/Kova";
 // Straight from the repository, so a new game shows up without rebuilding the website.
