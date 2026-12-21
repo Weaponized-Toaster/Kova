@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share a game for Kova</title>
+<meta name="description" content="Made a game for Kova? Check it and share it here.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%239aa3c7' d='M2 1h12v14H2z'/%3E%3Cpath fill='%23232849' d='M4 3h8v7H4z'/%3E%3Cpath fill='%2336e0d0' d='M6 4h1v5H6zm3 0h1v1H9zM8 5h1v1H8zM7 6h1v1H7zm1 1h1v1H8zm1 1h1v1H9z'/%3E%3Cpath fill='%23ffd34e' d='M4 13h1v2H4zm2 0h1v2H6zm3 0h1v2H9zm2 0h1v2h-1z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header>
+  <a class="logo" href="./" aria-label="Kova home"><svg viewBox="0 0 15 5" aria-hidden="true"><path d="M0 0h1v5H0zM2 0h1v2H2zM1 2h1v1H1zM2 3h1v2H2zM5 0h1v1H5zM4 1h1v3H4zM6 1h1v3H6zM5 4h1v1H5zM8 0h1v4H8zM10 0h1v4h-1zM9 4h1v1H9zM13 0h1v1h-1zM12 1h1v4h-1zM14 1h1v4h-1zM13 2h1v1h-1z"/></svg></a>
+  <nav><a href="games.html">Games</a><a href="share.html" aria-current="page">Share yours</a><a href="get.html">Get Kova</a></nav>
+</header>
+
+<main>
+  <section>
+    <h1>Share yours</h1>
+    <p>Made a game? Drop in its folder. It is checked here in your browser, then sent through GitHub, so you need a GitHub account.</p>
+    <div id="drop" class="drop">
+      <p><b>Drop your game's folder here</b></p>
+      <p class="quiet">It needs a <code>kova.cart</code> file and its Lua files. <a href="https://github.com/Weaponized-Toaster/Kova/blob/main/docs/MAKING_GAMES.md">How to make a game</a></p>
+      <p><button id="folder" class="button">Choose folder</button> <button id="files" class="button plain">Choose files</button></p>
+      <input id="folderInput" type="file" webkitdirectory hidden>
+      <input id="filesInput" type="file" multiple hidden>
+    </div>
+    <div id="result" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <h2>What happens next</h2>
+    <ol>
+      <li>Your game is checked again on GitHub.</li>
+      <li>Someone looks at it and approves it.</li>
+      <li>It gets an ID and appears on this site. GitHub tells you the number.</li>
+    </ol>
+    <p>To change it later, share it again from the same GitHub account with the same <code>id</code> in <code>kova.cart</code>. It keeps its number.</p>
+  </section>
+
+  <section>
+    <h2>What can be shared</h2>
+    <ul>
+      <li>Games of up to 110 KB and 40 files.</li>
+      <li>No sexual or hateful content, strong swearing, self-harm or drugs. Ordinary game violence is fine.</li>
+      <li>No links or email addresses in the title, author or description.</li>
+      <li>No compiled files, because nobody can check them.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Games run locked in: they can't reach your files, the internet or other devices. Kova also checks every game and warns you about anything suspicious.</p>
+  <p>Not an official Minecraft or CC: Tweaked product. <a href="https://github.com/Weaponized-Toaster/Kova">Source on GitHub</a></p>
+</footer>
+<script type="module" src="share.js"></script>
+</body>
+</html>

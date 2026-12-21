@@ -3,53 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kova games</title>
-<meta name="description" content="Games for Kova, the cartridge console for CC: Tweaked in Minecraft. Find one, type its ID, play.">
+<title>Kova</title>
+<meta name="description" content="Kova is a cartridge game console for CC: Tweaked in Minecraft. Find a game, type its ID, play.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%239aa3c7' d='M2 1h12v14H2z'/%3E%3Cpath fill='%23232849' d='M4 3h8v7H4z'/%3E%3Cpath fill='%2336e0d0' d='M6 4h1v5H6zm3 0h1v1H9zM8 5h1v1H8zM7 6h1v1H7zm1 1h1v1H8zm1 1h1v1H9z'/%3E%3Cpath fill='%23ffd34e' d='M4 13h1v2H4zm2 0h1v2H6zm3 0h1v2H9zm2 0h1v2h-1z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
 <header>
-  <a class="logo" href="#top" aria-label="Kova"><svg viewBox="0 0 15 5" aria-hidden="true"><path d="M0 0h1v5H0zM2 0h1v2H2zM1 2h1v1H1zM2 3h1v2H2zM5 0h1v1H5zM4 1h1v3H4zM6 1h1v3H6zM5 4h1v1H5zM8 0h1v4H8zM10 0h1v4h-1zM9 4h1v1H9zM13 0h1v1h-1zM12 1h1v4h-1zM14 1h1v4h-1zM13 2h1v1h-1z"/></svg></a>
-  <nav><a href="#games">Games</a><a href="#share">Share yours</a><a href="#get">Get Kova</a></nav>
+  <a class="logo" href="./" aria-label="Kova home"><svg viewBox="0 0 15 5" aria-hidden="true"><path d="M0 0h1v5H0zM2 0h1v2H2zM1 2h1v1H1zM2 3h1v2H2zM5 0h1v1H5zM4 1h1v3H4zM6 1h1v3H6zM5 4h1v1H5zM8 0h1v4H8zM10 0h1v4h-1zM9 4h1v1H9zM13 0h1v1h-1zM12 1h1v4h-1zM14 1h1v4h-1zM13 2h1v1h-1z"/></svg></a>
+  <nav><a href="games.html">Games</a><a href="share.html">Share yours</a><a href="get.html">Get Kova</a></nav>
 </header>
 
-<main id="top">
+<main>
   <section class="hero">
     <div>
       <h1>Pick a game.<br>Type its number.<br>Play it in Minecraft.</h1>
-      <p>Kova is a cartridge console for CC: Tweaked. Put a blank floppy in the drive, choose <b>Install New Game</b>, and type the ID of any game below.</p>
+      <p>Kova is a cartridge console for CC: Tweaked. Put a blank floppy in the drive, choose <b>Install New Game</b>, and type the ID of any game on this site.</p>
+      <p><a class="button" href="games.html">Browse games</a> <a class="button plain" href="get.html">Get Kova</a></p>
     </div>
     <img src="images/install.png" width="474" height="342" alt="Kova's screen for typing a game ID, showing 2">
   </section>
 
-  <section id="games">
-    <div class="bar">
-      <h2>Games</h2>
-      <input id="search" type="search" placeholder="Search by name, author or ID" aria-label="Search games">
-    </div>
-    <div id="grid" class="grid" aria-live="polite"><p class="quiet">Loading games…</p></div>
+  <section>
+    <div class="bar"><h2>Newest games</h2><a href="games.html">All games</a></div>
+    <div id="grid" class="grid" data-most="4"><p class="quiet">Loading games…</p></div>
   </section>
 
-  <section id="share">
-    <h2>Share yours</h2>
-    <p>Made a game? Drop in its folder. It is checked here in your browser, then sent through GitHub, so you need a GitHub account. New games appear once they are approved. Sexual, hateful or other sensitive content is blocked.</p>
-    <div id="drop" class="drop">
-      <p><b>Drop your game's folder here</b></p>
-      <p class="quiet">It needs a <code>kova.cart</code> file and its Lua files. <a href="https://github.com/Weaponized-Toaster/Kova/blob/main/docs/MAKING_GAMES.md">How to make a game</a></p>
-      <p><button id="folder" class="button">Choose folder</button> <button id="files" class="button plain">Choose files</button></p>
-      <input id="folderInput" type="file" webkitdirectory hidden>
-      <input id="filesInput" type="file" multiple hidden>
+  <section class="hero">
+    <img class="pixels" src="images/tunnel.png" width="320" height="256" alt="Tunnel Runner: a small ship flying through a 3D tunnel of coloured rings">
+    <div>
+      <h2>Played on a monitor in your world</h2>
+      <p>Hold a key and you keep moving, like on a real console. Games run on ordinary Advanced Monitors, or sharper on a wall of GPU monitors, and some are in 3D.</p>
+      <p>Every game is a floppy disk that keeps its own saves.</p>
+      <p>Made a game yourself? <a href="share.html">Share it here</a>.</p>
     </div>
-    <div id="result" aria-live="polite"></div>
-  </section>
-
-  <section id="get">
-    <h2>Get Kova</h2>
-    <p>On an Advanced Computer in your world, run these two commands, then type <code>reboot</code>.</p>
-    <pre><code>wget https://raw.githubusercontent.com/Weaponized-Toaster/Kova/main/Installer.lua
-Installer</code></pre>
-    <p>Kova offers new versions when it starts. If yours is older than 1.7, the same commands update it. Installing games needs Kova 1.5 or newer. <a href="https://github.com/Weaponized-Toaster/Kova#readme">What to build and which mods to use</a></p>
   </section>
 </main>
 
@@ -57,8 +44,6 @@ Installer</code></pre>
   <p>Games run locked in: they can't reach your files, the internet or other devices. Kova also checks every game and warns you about anything suspicious.</p>
   <p>Not an official Minecraft or CC: Tweaked product. <a href="https://github.com/Weaponized-Toaster/Kova">Source on GitHub</a></p>
 </footer>
-
-<dialog id="details" aria-labelledby="detailsTitle"></dialog>
-<script type="module" src="site.js"></script>
+<script type="module" src="games.js"></script>
 </body>
 </html>

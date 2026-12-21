@@ -4,6 +4,7 @@ Every version of Kova, newest first. For more about the newest one, see [latest.
 
 ## 1.7
 - Kova looks for a newer version when it starts, and asks on the monitor whether to update
+- Website: separate pages, and every game has its own
 - Website: games with sensitive content are blocked
 
 ## 1.6

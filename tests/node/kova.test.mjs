@@ -1,6 +1,6 @@
 // The website's half of the game checks. Run by tools/test.py after the emulator tests.
 import assert from "node:assert";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import * as kova from "../../docs/kova.js";
 import { sensitive } from "../../docs/words.js";
 
@@ -54,6 +54,15 @@ const slow = Date.now();
 sensitive("s5$".repeat(37000), true);
 assert.ok(Date.now() - slow < 3000, "the word filter can be made to hang");
 for (const g of JSON.parse(read("games/index.json"))) kova.checkContent(kova.decode(JSON.parse(read(`games/${g.id}.json`)).files)).forEach(f => assert.fail(`game ${g.id}: ${f}`));
+// Every page has the same header and footer, and links only to things that exist.
+const frames = new Set(), pages = readdirSync(new URL("docs", root)).filter(n => n.endsWith(".html"));
+for (const page of pages) {
+  const html = read("docs/" + page);
+  frames.add([/<header>[^]*<\/header>/, /<footer>[^]*<\/footer>/].map(r => r.exec(html)[0]).join("").replace(' aria-current="page"', ""));
+  for (const [, link] of html.matchAll(/(?:href|src)="(?!https?:|data:)([^"]+)"/g)) assert.ok(link === "./" || existsSync(new URL("docs/" + link, root)), `${page} links to ${link}`);
+  for (const [, link] of html.matchAll(/Weaponized-Toaster\/Kova\/(?:blob|raw)\/main\/([^"]+)"/g)) assert.ok(existsSync(new URL(link, root)), `${page} links to ${link}`);
+}
+assert.ok(pages.length === 5 && frames.size === 1, "the pages' headers or footers differ");
 // A new version needs its notes.
 const version = read("src/kova/version.txt").trim();
 assert.equal(read("changelog.md").match(/^## (\S+)/m)[1], version, "changelog.md does not start with this version");

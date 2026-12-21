@@ -53,7 +53,7 @@ if (mode === "own") {
     if (mode === "publish") {
       save();
       comment = `Published! ${plain(game.title)} has the ID **${game.id}**.\n\n`
-        + `In Kova, put in a blank floppy, choose INSTALL NEW GAME and type ${game.id}. It can take 5 minutes to appear on [the website](${SITE}).\n\n`
+        + `In Kova, put in a blank floppy, choose INSTALL NEW GAME and type ${game.id}. In about 5 minutes it also gets [its own page](${SITE}game.html?id=${game.id}).\n\n`
         + "To change the game later, submit it again from the same GitHub account with the same `id` in kova.cart. It keeps its number.";
     } else {
       const warnings = game.warnings.length
@@ -70,7 +70,7 @@ if (mode === "own") {
     // Other mistakes can quote the game, so those must not repeat a sensitive word either.
     const why = e instanceof Blocked ? e.message : sensitive(e.message, true).length ? "It has sensitive content." : null;
     blocked = why !== null;
-    comment = blocked ? `This game was blocked: ${plain(why)}\n\nIf you can take that out, submit it again from [the website](${SITE}).` : `This game can't be published yet: ${plain(e.message)}\n\nFix it and submit it again from [the website](${SITE}).`;
+    comment = blocked ? `This game was blocked: ${plain(why)}\n\nIf you can take that out, submit it again from [the website](${SITE}share.html).` : `This game can't be published yet: ${plain(e.message)}\n\nFix it and submit it again from [the website](${SITE}share.html).`;
   }
   writeFileSync("comment.md", comment + "\n");
   if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT, `ok=${ok}\nblocked=${blocked}\n`, { flag: "a" });
