@@ -10,3 +10,25 @@ tshot online
 file computer/Installer.lua absent
 restart
 until mon Put a floppy
+# and then a game from the website
+insert floppy
+until mon Choose a game to write
+key 68
+keyup 68
+wait 2
+key 68
+keyup 68
+wait 2
+key 32
+keyup 32
+until mon Find games at
+char 1
+char 0
+char 0
+char 1
+wait 2
+key 32
+keyup 32
+wait 60
+until mon by Kova  -  checked
+file floppy/kova.cart

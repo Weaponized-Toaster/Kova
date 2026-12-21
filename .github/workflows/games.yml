@@ -1,0 +1,39 @@
+# Checks games that people submit from the website, and publishes the ones that get the "approved" label.
+# Only people with access to this repository can add labels. Submitted games are read, never run.
+name: Games
+on:
+  issues:
+    types: [opened, edited, labeled]
+permissions:
+  contents: write
+  issues: write
+concurrency: games # one at a time, so two games never get the same ID
+jobs:
+  game:
+    if: startsWith(github.event.issue.title, '[Game]') && (github.event.action != 'labeled' || github.event.label.name == 'approved')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+      MODE: ${{ github.event.action == 'labeled' && 'publish' || 'check' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - id: robot
+        run: node tools/robot.mjs "$MODE"
+      - if: env.MODE == 'publish' && steps.robot.outputs.ok == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add games
+          git diff --cached --quiet || git commit -m "Publish the game from issue $ISSUE"
+          git pull --rebase
+          git push
+      - run: gh issue comment "$ISSUE" --body-file comment.md
+      - if: env.MODE == 'check'
+        run: gh label create approved --color 7CE38B --description "Publish this game" || true
+      - if: env.MODE == 'publish' && steps.robot.outputs.ok == 'true'
+        run: gh issue close "$ISSUE"
+      - if: env.MODE == 'publish' && steps.robot.outputs.ok != 'true'
+        run: gh issue edit "$ISSUE" --remove-label approved

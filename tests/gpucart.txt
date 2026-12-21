@@ -7,6 +7,12 @@ insert demo
 until gpu BY TEST
 key 32
 keyup 32
+until gpu COULD BE MALICIOUS
+key 68
+keyup 68
+wait 2
+key 32
+keyup 32
 until gpu OVERLAY TEXT
 wait 5
 gpushot gpu_demo

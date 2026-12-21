@@ -99,8 +99,8 @@ public final class AutoTest implements ClientModInitializer {
             case 60 -> disk(90);
             case 140 -> {
                 shot("1_cartridge");
-                // The PLAY button is at GPU pixel 133,221: third block across, bottom row.
-                use(WALL.south(2), Direction.WEST, Vec3.atLowerCornerOf(WALL.south(2)).add(0, 1 - 29.5 / 64, 5.5 / 64));
+                // The PLAY button is at GPU pixel 94,221: second block across, bottom row.
+                use(WALL.south(1), Direction.WEST, Vec3.atLowerCornerOf(WALL.south(1)).add(0, 1 - 29.5 / 64, 30.5 / 64));
             }
             case 190 -> shot("2_demo");
             case 217 -> shot("3_demo");

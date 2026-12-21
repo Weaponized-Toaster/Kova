@@ -4,8 +4,10 @@ local gpu = require "gpu"
 local input = require "input"
 local sound = require "sound"
 local cart = require "cart"
+local verify = require "verify"
+local store = require "store"
 
-local VERSION = "1.4"
+local VERSION = "1.5"
 local FRAME = 0.05
 local DATA = "/kova_data"
 
@@ -14,6 +16,7 @@ local DATA = "/kova_data"
 local config = textutils.unserialise(fs.exists(DATA) and cart.readFile(DATA) or "")
 if type(config) ~= "table" then config = {} end
 if type(config.mat) ~= "table" then config.mat = {} end
+if type(config.trusted) ~= "table" then config.trusted = {} end
 if config.sound == nil then config.sound = true end
 if not config.token then
   config.token = ("%08x%08x"):format(math.random(0, 2 ^ 31 - 1), os.epoch("utc") % 2 ^ 31)
@@ -234,11 +237,19 @@ local function wrap(message, width)
   return lines
 end
 
-function screens.message(title, text, colour)
-  local lines = wrap(text, 66)
-  local m = menu({ { "OK", goHome } })
+-- text: a string, or a list of them. items: buttons, the first of which B also presses.
+function screens.message(title, text, colour, items)
+  local lines = {}
+  for _, part in ipairs(type(text) == "table" and text or { tostring(text) }) do
+    for _, line in ipairs(part == "" and { "" } or wrap(part, 74)) do lines[#lines + 1] = line end
+  end
+  local m = menu(items or { { "OK", goHome } })
   return {
-    update = m.update,
+    media = items ~= nil, -- a question about the disk goes away with it
+    update = function()
+      if input.pressed("b") then sound.play(BACK) return m.items[1][2]() end
+      return m.update()
+    end,
     draw = function()
       gfx.clear(BLACK)
       header()
@@ -306,7 +317,39 @@ local function refreshMedia()
     local ok, sprite = pcall(gfx.newSprite, media.manifest.icon)
     if ok and sprite.w > 0 and sprite.w <= 38 and sprite.h <= 36 then media.icon = sprite end
   end
+  if media.kind == "cart" then
+    local files = cart.files(media)
+    media.warnings = files and verify.check(files) or { "The disk has too much on it to check" }
+    media.fingerprint = files and #media.warnings > 0 and cart.fingerprint(files)
+    media.canErase = not fs.isReadOnly(media.path)
+  end
   app.media = media
+end
+
+local function trust(fingerprint)
+  if not fingerprint then return end
+  table.insert(config.trusted, 1, fingerprint)
+  config.trusted[51] = nil
+  saveConfig()
+end
+
+local function isTrusted(media)
+  for _, f in ipairs(config.trusted) do if f == media.fingerprint then return true end end
+  return #media.warnings == 0
+end
+
+-- The player decides. What was found is shown, never hidden.
+local function warn(warnings, no, yes)
+  local lines = { "Kova checked this game's files and found things that could be malicious:", "" }
+  for i, w in ipairs(warnings) do
+    if i > 6 then
+      lines[#lines + 1] = "and " .. #warnings - 6 .. " more"
+      break
+    end
+    lines[#lines + 1] = "- " .. w
+  end
+  sound.play(ERROR)
+  open(screens.message("WARNING", lines, ORANGE, { no, yes }))
 end
 
 local function writeCartridge(master)
@@ -314,6 +357,113 @@ local function writeCartridge(master)
   local ok, err = cart.write(master, media)
   refreshMedia()
   if ok then goHome() else open(screens.message("WRITE FAILED", err, RED)) end
+end
+
+local function deleteGame()
+  open(screens.message("DELETE GAME?", { "This erases " .. app.media.manifest.title .. " and its saved scores,",
+    "along with anything else on the disk.",
+    "It cannot be undone." }, RED, {
+    { "KEEP IT", goHome },
+    { "DELETE", function()
+      local ok, err = cart.erase(app.media)
+      refreshMedia()
+      if ok then goHome() else open(screens.message("DELETE FAILED", err, RED)) end
+    end },
+  }))
+end
+
+-- Type a game's ID with number keys, or pick the digits on screen.
+function screens.install()
+  local PAD = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "DEL", "0", "OK" }
+  local id, at, busy = "", 1, nil
+  local screen = { media = true }
+
+  local function finish(game, problem)
+    if current ~= screen then return end
+    if not game then return open(screens.message("NOT INSTALLED", problem, RED, { { "BACK", function() open(screens.install()) end } })) end
+    local function install()
+      local ok, err = cart.install(game, app.media)
+      refreshMedia()
+      if not ok then return open(screens.message("INSTALL FAILED", err, RED)) end
+      goHome()
+      sound.play(LAND)
+    end
+    local warnings = verify.check(game.files)
+    if #warnings == 0 then return install() end
+    warn(warnings, { "CANCEL", goHome }, { "INSTALL ANYWAY", function()
+      trust(cart.fingerprint(game.files))
+      install()
+    end })
+  end
+
+  local function press(key)
+    if key == "DEL" then id = id:sub(1, -2)
+    elseif key ~= "OK" then id = #id < 6 and id .. key or id
+    elseif id ~= "" then
+      sound.play(OK)
+      busy = 0
+      return store.fetch(tostring(tonumber(id)), config.site, finish)
+    end
+    sound.play(MOVE)
+  end
+  local function box(i) return 42 + (i - 1) % 3 * 26, 57 + math.floor((i - 1) / 3) * 12, 22, 9 end
+
+  function screen.update()
+    if busy then
+      busy = busy + 1
+      if input.pressed("b") then store.cancel() busy = nil sound.play(BACK) end
+      return
+    end
+    for digit in input.typed():gmatch("%d") do
+      press(digit)
+      at = 12 -- so that Space goes on
+    end
+    if input.keyPressed("backspace") then return press("DEL") end
+    for _, b in ipairs(input.presses()) do
+      if b == "b" then store.cancel() sound.play(BACK) return goHome() end
+      if b == "start" then return press("OK") end
+      if b == "a" then
+        press(PAD[at])
+        if busy then return end
+      else
+        local x, y = (at - 1) % 3, math.floor((at - 1) / 3)
+        x = (x + (b == "right" and 1 or b == "left" and -1 or 0)) % 3
+        y = (y + (b == "down" and 1 or b == "up" and -1 or 0)) % 4
+        at = y * 3 + x + 1
+        sound.play(MOVE)
+      end
+    end
+    local t = input.touch()
+    for i = 1, t and #PAD or 0 do
+      local x, y, w, h = box(i)
+      if t.x >= x and t.x < x + w and t.y >= y and t.y < y + h then
+        at = i
+        return press(PAD[i])
+      end
+    end
+  end
+
+  function screen.draw()
+    gfx.clear(BLACK)
+    stars()
+    header()
+    gfx.printCentre("GAME ID", 21, SILVER, 1)
+    gfx.printCentre(id == "" and "----" or id, 30, id == "" and GREY or YELLOW, 4)
+    if busy then
+      gfx.printCentre("DOWNLOADING", 63, WHITE, 2)
+      gfx.rect(30, 78, 98, 6, NAVY)
+      gfx.rect(30 + math.floor((math.sin(busy / 6) + 1) * 19) * 2, 78, 22, 6, CYAN)
+      gfx.textCentre(input.label("b") .. "  Cancel", 32, GREY)
+      return
+    end
+    for i, key in ipairs(PAD) do
+      local x, y, w, h = box(i)
+      gfx.rect(x, y, w, h, i == at and CYAN or NAVY)
+      gfx.text(key, math.floor((x + w / 2) / 2 - #key / 2 + 0.5), y / 3 + 1, i == at and BLACK or SILVER)
+    end
+    gfx.textCentre("Find games at " .. store.SITE, 36, SILVER)
+  end
+  return screen
 end
 
 local function installPad()
@@ -361,14 +511,24 @@ function screens.home(from)
   local frame = 0
   local landed = WAIT + FALL
   if media.kind == "cart" then
-    title, hint = media.manifest.title, "by " .. media.manifest.author
-    items[1] = { "PLAY", function() launch(media, screen) end }
-    if media.update then items[2] = { "UPDATE", function() writeCartridge(media.update) end } end
+    local count = #media.warnings
+    title = media.manifest.title
+    hint = "by " .. media.manifest.author:sub(1, 40) .. (count == 0 and "  -  checked" or "  -  " .. count .. (count == 1 and " warning" or " warnings"))
+    items[1] = { "PLAY", function()
+      if isTrusted(media) then return launch(media, screen) end
+      warn(media.warnings, { "BACK", goHome }, { "PLAY ANYWAY", function()
+        trust(media.fingerprint)
+        launch(media, screens.home())
+      end })
+    end }
+    if media.update then items[#items + 1] = { "UPDATE", function() writeCartridge(media.update) end } end
+    if media.canErase then items[#items + 1] = { "DELETE GAME", deleteGame } end
   elseif media.kind == "blank" then
-    title, hint = "BLANK DISK", "Write a game to turn it into a cartridge"
+    title, hint = "BLANK DISK", "Choose a game to write onto it"
     for _, m in ipairs(cart.masters()) do
-      items[#items + 1] = { "WRITE " .. m.manifest.title:upper(), function() writeCartridge(m) end }
+      items[#items + 1] = { m.manifest.title:upper(), function() writeCartridge(m) end }
     end
+    items[#items + 1] = { "INSTALL NEW GAME", function() open(screens.install()) end }
   elseif media.kind == "computer" then
     title, hint = "POCKET COMPUTER", "Turn it into a wireless Kova gamepad"
     items[1] = { "INSTALL GAMEPAD", installPad }
@@ -562,7 +722,7 @@ function screens.play(media)
       label = input.label,
       play = sound.play, music = sound.music,
       exit = function() wantExit = true end,
-      load = function() return fs.exists(savePath) and textutils.unserialise(cart.readFile(savePath)) or nil end,
+      load = function() return cart.readTable(savePath) end,
       save = function(data)
         -- With the disk gone, this path would be on the computer itself.
         if not fs.exists(media.path) or fs.getDrive(media.path) == "hdd" then return false end
@@ -634,6 +794,8 @@ local function handle(ev)
     app.keyboard = input.hasKeyboard()
     sound.rescan()
     findScreen()
+  elseif name == "http_success" or name == "http_failure" then
+    store.handle(ev)
   elseif name == "monitor_resize" then
     findScreen()
   elseif name == "term_resize" then

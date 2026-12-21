@@ -8,8 +8,8 @@ gpushot gpu_boot
 until gpu PUT A FLOPPY DISK IN THE DRIVE
 gpushot gpu_insert
 insert blankdisk
-until gpu WRITE A GAME TO TURN IT INTO A CARTRIDGE
-gputouch 76 222
+until gpu CHOOSE A GAME TO WRITE ONTO IT
+gputouch 44 222
 until gpu BY KOVA
 gpushot gpu_cart
 key 32

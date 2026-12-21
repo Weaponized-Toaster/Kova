@@ -34,7 +34,7 @@ until mon Put a floppy
 until term Floor mat: set up
 insert snakecart
 until mon by Kova
-touch 33 35
+touch 23 35
 until mon WALLS
 rs back 15
 until mon WRAP

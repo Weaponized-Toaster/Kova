@@ -3,6 +3,8 @@
 A cartridge game console for [CC: Tweaked](https://tweaked.cc). Games live on floppy disks and play on a wall of monitors,
 with real held-down buttons.
 
+**[Find and share games on the website](https://weaponized-toaster.github.io/Kova/)**
+
 | ![Home screen](docs/images/home.png) | ![Tunnel Runner](docs/images/tunnel.png) |
 |---|---|
 
@@ -47,7 +49,12 @@ An installer inside the game cannot add mods. Download these and put them in you
 
 ## Play
 
-Put in a blank floppy and Kova offers to write a game onto it. It is then a cartridge, and keeps its own best score.
+Put in a blank floppy and choose a game: one of Kova's own, or **Install New Game** to type the ID of one from the
+[website](https://weaponized-toaster.github.io/Kova/). The floppy is then a cartridge, and keeps its own saves.
+**Delete Game** makes it blank again.
+
+Games run locked in, away from your files, the internet and other devices. Kova also checks each one and warns you about
+anything suspicious. Playing it anyway is up to you.
 
 | Button | Keys |
 |---|---|
@@ -60,6 +67,11 @@ Put in a blank floppy and Kova offers to write a game onto it. It is then a cart
 - **Tunnel Runner:** 3D, on both kinds of screen.
 
 Want to make your own? See [Making games](docs/MAKING_GAMES.md).
+
+## Running the website
+
+GitHub Pages serves `docs/`. A game shared there arrives as an issue, which `.github/workflows/games.yml` checks.
+**To publish it, add the `approved` label.** To remove a game, delete `games/<id>.json` and its line in `games/index.json`.
 
 ## Credits
 

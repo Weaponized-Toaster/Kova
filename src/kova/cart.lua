@@ -1,4 +1,5 @@
 -- Finds, writes and runs whatever is in the disk drive.
+local verify = require "verify"
 local cart = {}
 local MASTERS = "/kova/carts"
 local MANIFEST = "kova.cart"
@@ -14,11 +15,17 @@ cart.readFile = readFile
 
 function cart.writeFile(path, text)
   local ok, err = pcall(function()
-    local f = assert(fs.open(path, "w"))
+    local f = assert(fs.open(path, "wb"))
     f.write(text)
     f.close()
   end)
   return ok, err
+end
+
+-- A saved table, or nil. Anything but plain values is refused, because reading it would run it.
+function cart.readTable(path)
+  local text = fs.exists(path) and readFile(path)
+  return text and verify.isData(text) and textutils.unserialise(text) or nil
 end
 
 local function safeName(p) return type(p) == "string" and p ~= "" and not p:find("..", 1, true) end
@@ -26,7 +33,7 @@ local function safeName(p) return type(p) == "string" and p ~= "" and not p:find
 function cart.manifest(dir)
   local path = fs.combine(dir, MANIFEST)
   if not fs.exists(path) or fs.isDir(path) or fs.getSize(path) > 16384 then return nil end
-  local m = textutils.unserialise(readFile(path) or "")
+  local m = cart.readTable(path)
   if type(m) ~= "table" or type(m.title) ~= "string" or not safeName(m.main) then return nil end
   if type(m.icon) ~= "table" then m.icon = nil end
   if type(m.version) ~= "number" then m.version = 0 end
@@ -88,6 +95,65 @@ function cart.write(master, media)
     end
   end)
   if ok then pcall(media.drive.setDiskLabel, "Kova: " .. master.manifest.title) end
+  return ok, err
+end
+
+local function isDisk(media) return fs.exists(media.path) and fs.getDrive(media.path) ~= "hdd" end
+
+-- Every file on the disk, as name -> contents. nil if there is too much to be a normal game.
+function cart.files(media)
+  local files, total = {}, 0
+  local function add(dir, prefix)
+    for _, name in ipairs(fs.list(dir)) do
+      local path = fs.combine(dir, name)
+      if fs.isDir(path) then
+        if add(path, prefix .. name .. "/") == false then return false end
+      else
+        total = total + fs.getSize(path)
+        if total > 300000 then return false end
+        files[prefix .. name] = readFile(path) or ""
+      end
+    end
+  end
+  return add(media.path, "") ~= false and files or nil
+end
+
+-- Remembers which exact game someone chose to trust. Its save changes all the time, so that is left out.
+function cart.fingerprint(files)
+  local names, sum = {}, 0
+  for name in pairs(files) do if name ~= "save.dat" then names[#names + 1] = name end end
+  table.sort(names)
+  for _, name in ipairs(names) do
+    local text = name .. "\0" .. files[name] .. "\0"
+    for i = 1, #text do sum = (sum * 31 + text:byte(i)) % 140737488355327 end
+  end
+  return ("%.0f"):format(sum)
+end
+
+-- Put a downloaded game on an empty disk. If it does not fit, the disk is emptied again.
+function cart.install(game, media)
+  -- With the disk gone, this path would be on the computer itself.
+  if not isDisk(media) or #fs.list(media.path) > 0 then return false, "The blank disk is not there any more." end
+  local size = 0
+  for _, data in pairs(game.files) do size = size + #data + 500 end
+  if size > fs.getFreeSpace(media.path) then return false, "The game does not fit on this disk." end
+  for name, data in pairs(game.files) do
+    local ok, err = cart.writeFile(fs.combine(media.path, name), data)
+    if not ok then
+      cart.erase(media)
+      return false, err
+    end
+  end
+  pcall(media.drive.setDiskLabel, "Kova: " .. game.title)
+  return true
+end
+
+function cart.erase(media)
+  if not isDisk(media) then return false, "The disk is not there any more." end
+  local ok, err = pcall(function()
+    for _, name in ipairs(fs.list(media.path)) do fs.delete(fs.combine(media.path, name)) end
+  end)
+  if ok then pcall(media.drive.setDiskLabel, nil) end
   return ok, err
 end
 

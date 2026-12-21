@@ -38,6 +38,7 @@ def classpath():
 
 def main():
     manifest.write()
+    subprocess.run(["node", ROOT / "tools/robot.mjs", "own"], check=True)  # keeps Kova's games on the website up to date
     cp, out = classpath(), CACHE / "classes"
     out.mkdir(parents=True, exist_ok=True)
     subprocess.run(["javac", "-nowarn", "-proc:none", "-cp", cp, "-sourcepath", str(TOM / "src"), "-d", str(out), str(ROOT / "tools/emu/Emu.java")], check=True)
@@ -49,10 +50,13 @@ def main():
         shutil.copytree(ROOT / "src", work / "computer")
         shutil.copytree(ROOT / "src/kova/carts/snake", work / "snakecart")
         shutil.copytree(ROOT / "src/kova/carts/tunnel", work / "tunnel")
+        shutil.copytree(ROOT / "games", work / "games")
         if name == "install":
             shutil.copytree(ROOT / "src", work / "computer/server/src")
             for file in ("Installer.lua", "files.txt"):
                 shutil.copy(ROOT / file, work / "computer/server")
+        if name == "verify":
+            shutil.copy(ROOT / "tests/verify/cases.txt", work / "computer")
         extra = ROOT / "tests" / name
         if extra.is_dir():
             shutil.copytree(extra, work, dirs_exist_ok=True)
@@ -72,6 +76,9 @@ def main():
         for name, code, text in pool.map(run, names):
             failed += code != 0
             print(f"=== {name}: {'pass' if code == 0 else 'FAIL'}\n{text.strip()}")
+    if "verify" in names:
+        for script in ("kova", "robot"):
+            failed += subprocess.run(["node", ROOT / f"tests/node/{script}.test.mjs"]).returncode != 0
     sys.exit(1 if failed else 0)
 
 

@@ -1,0 +1,186 @@
+# Install New Game: wrong ID, damaged and escaping download, a good game, then Delete Game, then a malicious one
+http games 18391
+monitor 4 3
+drive
+speaker
+on
+until mon Put a floppy
+insert floppy
+until mon Choose a game to write
+wait 8
+shot store_blank
+key 68
+keyup 68
+wait 2
+key 68
+keyup 68
+wait 2
+key 32
+keyup 32
+until mon Find games at
+char 9
+char 9
+char 9
+wait 2
+key 257
+keyup 257
+until mon There is no game with the ID 999
+key 32
+keyup 32
+until mon Find games at
+char 1
+char 6
+char 6
+char 7
+wait 2
+key 32
+keyup 32
+until mon The download was damaged
+file floppy/kova.cart absent
+file evil.lua absent
+file computer/evil.lua absent
+key 32
+keyup 32
+until mon Find games at
+# Picking digits on screen: 1, then down down down to DEL and back, then keys
+key 32
+keyup 32
+wait 2
+key 83
+keyup 83
+wait 2
+shot store_pad
+char 0
+char 0
+char 2
+char 2
+wait 2
+key 259
+keyup 259
+wait 2
+char 2
+wait 2
+key 259
+keyup 259
+wait 2
+shot store_id
+key 257
+keyup 257
+wait 1
+shot store_down
+until mon by Kova  -  checked
+wait 8
+shot store_done
+file floppy/kova.cart
+file floppy/main.lua
+# Delete: B keeps it, DELETE erases it
+key 68
+keyup 68
+wait 2
+key 32
+keyup 32
+until mon It cannot be undone
+wait 8
+shot store_delete
+key 88
+keyup 88
+until mon by Kova
+key 68
+keyup 68
+wait 2
+key 32
+keyup 32
+until mon It cannot be undone
+key 68
+keyup 68
+wait 2
+key 32
+keyup 32
+until mon Choose a game to write
+file floppy/kova.cart absent
+file floppy/main.lua absent
+# A malicious game: cancel, then install anyway
+key 68
+keyup 68
+wait 2
+key 68
+keyup 68
+wait 2
+key 32
+keyup 32
+until mon Find games at
+char 1
+char 6
+char 6
+char 6
+wait 2
+key 32
+keyup 32
+until mon could be malicious
+wait 8
+shot store_warning
+key 32
+keyup 32
+until mon Choose a game to write
+file floppy/kova.cart absent
+key 68
+keyup 68
+wait 2
+key 68
+keyup 68
+wait 2
+key 32
+keyup 32
+until mon Find games at
+char 1
+char 6
+char 6
+char 6
+wait 2
+key 32
+keyup 32
+until mon could be malicious
+key 68
+keyup 68
+wait 2
+key 32
+keyup 32
+until mon by Someone
+file floppy/kova.cart
+wait 8
+shot store_evil
+# Already accepted, so it plays at once, and is still locked in
+key 32
+keyup 32
+until mon still locked in
+eject
+until mon Put a floppy
+# The same game from a friend's disk, on a console that has not accepted it
+insert evilfriend
+until mon warnings
+key 32
+keyup 32
+until mon could be malicious
+key 68
+keyup 68
+wait 2
+key 32
+keyup 32
+until mon still locked in
+eject
+until mon Put a floppy
+# Taking the disk out while typing an ID
+insert floppy2
+until mon Choose a game to write
+key 68
+keyup 68
+wait 2
+key 68
+keyup 68
+wait 2
+key 32
+keyup 32
+until mon Find games at
+eject
+until mon Put a floppy
+file computer/disk absent

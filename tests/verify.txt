@@ -1,0 +1,4 @@
+on
+until term VERIFY
+dump
+until term VERIFY PASS

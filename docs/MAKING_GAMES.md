@@ -1,7 +1,8 @@
 # Making a Kova game
 
-Make a folder in `src/kova/carts/` with two files, then run `python tools/deploy.py`. The game
-appears as a WRITE button when a blank floppy is in the drive.
+Make a folder with the two files below. To try the game, copy them onto a floppy: hold Ctrl+T to leave Kova, drop the files
+onto the computer's screen, then `cp main.lua disk` and `cp kova.cart disk`. When it works, share the folder on the
+[website](https://weaponized-toaster.github.io/Kova/#share). It gets an ID that others can type into Kova.
 
 `kova.cart` (raise `version` to offer an UPDATE button on older cartridges):
 
@@ -92,3 +93,13 @@ for a room or a tunnel. `src/kova/carts/tunnel` shows a way around it: work out 
 give the GPU flat shapes facing the camera. The same shapes can then be drawn on an Advanced Monitor too.
 
 If the screen is changed while a game is using `k.gpu`, the game starts again. `tests/gpucart/demo` is a complete example.
+
+## The verifier
+
+Games run locked in: only `k` and plain Lua exist, so `fs`, `http`, `peripheral`, `load` and the like are nil.
+Kova also reads every game's files and warns players about code that tries to use those, never-ending loops, scrambled text,
+compiled files, web addresses and `startup` files. Players can still go on. The website shows the same warnings when you share.
+Your own variables may have those names: `local shell = {}` is fine.
+
+A shared game can be up to 110 KB and 40 files, with a title of up to 19 characters. `kova.cart` needs an `id` that nobody else uses, and
+can only hold plain values. To update a shared game, share it again from the same GitHub account with the same `id`.

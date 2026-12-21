@@ -1,0 +1,50 @@
+### plain
+local x = 1 -- uses fs and http in a comment
+k.load() k.g.rect(1, 2, 3, 4, 5) game.shell = 2 t = { fs = 1, http = 2 }
+=== 0
+### files
+local f = fs.open("/startup.lua", "w")
+f.write("x") io.open("y")
+=== 2
+### net
+http.get("https://example.com/x")
+=== 2
+### own names
+local shell, disk = {}, 2
+shell.x = 1
+turtle = { x = 1 } print(turtle.x)
+local function load() end load()
+for rs = 1, 2 do print(rs) end
+function hit(commands) return commands end
+=== 0
+### same name
+local fs = fs
+=== 1
+### globals
+_G.score = 1
+local a = _G["h" .. "ttp"]
+_G.os.reboot()
+=== 2
+### os
+os.clock() os.time() os.reboot() os.shutdown()
+=== 2
+### concat
+local s = "a"..fs..'b'
+=== 1
+### freeze
+while true do local x = function() if y then z() end end end
+=== 1
+### loop that ends
+while true do if x then break end end
+=== 0
+### long text
+local s = [==[ fs.open ]] http ]==] local t = [[
+shell.run]] peripheral.find("x")
+=== 1
+### quotes
+local s = "it\"s fs" local t = 'don\'t http' debug.getinfo(1)
+=== 1
+### broken
+local s = "never closed
+rednet.open("top")
+=== 1

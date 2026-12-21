@@ -119,7 +119,14 @@ public class Emu {
       public Mount getRomMount(){return new FileMount(lua.resolve("rom"));}
       public InputStream getLuaBios(){ try{return Files.newInputStream(lua.resolve("bios.lua"));}catch(IOException e){throw new UncheckedIOException(e);} } };
     var building=ComputerContext.builder(g).computerThreads(1).mainThreadScheduler(new NoWorkMainThreadScheduler());
-    ctx=(script.contains("http")?building:building.disableHttp()).build();
+    var http=new dan200.computercraft.core.apis.http.NettyHttp();
+    for(String l:script) if(l.startsWith("http games")){ // the project's own games folder, as a website on this computer
+      http.setConfig(dan200.computercraft.core.apis.http.NettyHttp.LOCAL_NETWORK_CONFIG);
+      var web=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",Integer.parseInt(l.split(" ")[2])),0);
+      web.createContext("/",x->{ File f=new File(work,"games"+x.getRequestURI().getPath()); byte[] b=f.isFile()?Files.readAllBytes(f.toPath()):new byte[0];
+        x.sendResponseHeaders(f.isFile()?200:404,b.length==0?-1:b.length); x.getResponseBody().write(b); x.close(); });
+      web.start(); }
+    ctx=(script.stream().anyMatch(l->l.startsWith("http"))?building.http(http):building.disableHttp()).build();
     var term=new Terminal(51,19,true); var metrics=new Metrics(); var c=make(0,new File(work,"computer"),term,metrics); var env=c.getEnvironment();
     var pterm=new Terminal(26,20,true); Computer pad=null; Mon mon=null; Drive drive=null; Speaker sp=null; Keyboard kb=null; Gpu gpu=null;
     com.tom.peripherals.gpu.font.FontManager.init(); loadGlyphs(new File(work,"computer/kova/font.lua"));

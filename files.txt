@@ -1,11 +1,13 @@
-2682030794 5045 kova/cart.lua
+2209269248 7587 kova/cart.lua
 676684068 1032 kova/font.lua
 2462389092 6588 kova/gfx.lua
 397068153 11810 kova/gpu.lua
 490867372 6903 kova/input.lua
 1611093193 416 kova/keymap.lua
-3914138924 25955 kova/main.lua
+3937575948 31851 kova/main.lua
 2443584267 1210 kova/sound.lua
+812564820 3322 kova/store.lua
+4255791489 7120 kova/verify.lua
 1476030573 2708 kova/pad/main.lua
 3304089810 403 kova/carts/snake/kova.cart
 992011277 6743 kova/carts/snake/main.lua

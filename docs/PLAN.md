@@ -17,6 +17,9 @@ Decisions: games play on the monitor (an Advanced Monitor, or Tom's monitors thr
 | `src/kova/input.lua`, `keymap.lua` | All controllers |
 | `src/kova/sound.lua` | Note-based sound and music |
 | `src/kova/cart.lua` | Reads, writes and loads disks |
+| `src/kova/verify.lua`, `docs/kova.js` | The verifier, in Kova and on the website |
+| `src/kova/store.lua` | Downloads games by ID from `games/` |
+| `tools/robot.mjs` | Checks and publishes shared games, on GitHub |
 | `src/kova/pad/main.lua` | Program installed on pocket computers |
 | `src/kova/carts/` | Games the console can write to blank disks |
 | `tools/test.py` | Tests on the real CC:T engine, outside Minecraft |

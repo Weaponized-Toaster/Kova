@@ -1,0 +1,31 @@
+# Install New Game on a GPU screen, by clicking
+http games 18392
+gpu 5 4
+drive
+speaker
+on
+until gpu PUT A FLOPPY
+insert floppy
+until gpu CHOOSE A GAME TO WRITE
+wait 8
+gpushot gstore_blank
+key 68
+keyup 68
+wait 2
+key 68
+keyup 68
+wait 2
+key 32
+keyup 32
+until gpu FIND GAMES AT
+char 1
+char 6
+char 6
+char 6
+wait 2
+gpushot gstore_id
+key 32
+keyup 32
+until gpu COULD BE MALICIOUS
+wait 8
+gpushot gstore_warning

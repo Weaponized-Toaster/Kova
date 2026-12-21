@@ -7,6 +7,13 @@ insert badcart
 until mon by Unknown
 key 32
 keyup 32
+# It looks for fs and peripheral, so the verifier warns first
+until mon could be malicious
+key 68
+keyup 68
+wait 2
+key 32
+keyup 32
 until mon main.lua:3
 absent mon sandbox leak
 shot crash

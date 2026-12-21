@@ -8,7 +8,7 @@ shot boot
 until mon Put a floppy disk in the drive
 shot insert
 insert blankdisk
-until mon Write a game to turn it into a cartridge
+until mon Choose a game to write onto it
 shot blank
 key 32
 keyup 32
