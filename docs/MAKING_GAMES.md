@@ -3,7 +3,7 @@
 **The easy way is [Kova Dev](KOVA_DEV.md)**, which makes these files for you and has an editor. To do it by hand:
 
 Make a folder with the two files below. To try the game, copy them onto a floppy: hold Ctrl+T to leave Kova, drop the files
-onto the computer's screen, then `cp main.lua disk` and `cp kova.cart disk`. When it works, share the folder on the
+onto the computer's screen, then `cp main.lua disk` and `cp kova.cart disk`. When it works, share the folder with those files on the
 [website](https://weaponized-toaster.github.io/Kova/share.html). It gets an ID that others can type into Kova.
 
 `kova.cart` (raise `version` to offer an UPDATE button on older cartridges):

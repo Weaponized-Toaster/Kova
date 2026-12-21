@@ -1,7 +1,7 @@
 // Shared by the website and the submission robot (tools/robot.mjs): reading, checking and packing Kova games.
 // check() must find the same things as src/kova/verify.lua. tests/verify/cases.txt keeps the two in step.
 
-import { sensitive } from "./words.js?v=e842f2fb";
+import { sensitive } from "./words.js?v=91a09f2c";
 
 const FILES = "tries to use this computer's files", NET = "tries to use the internet", RUN = "tries to run other programs";
 const OUT = "tries to control other devices", CODE = "tries to load hidden code", AROUND = "tries to get around Kova's protection";
@@ -241,6 +241,16 @@ export function readGame(files) {
   checkPublic({ title: cart.title, author: cart.author, id: cart.cart });
   if (!names.includes(cart.main)) throw new Error(`kova.cart says the game starts with ${cart.main}, but that file is missing.`);
   return { ...cart, bytes, warnings: check(files), pictures: names.filter(n => isPicture(files[n])) };
+}
+
+/** Reads a .kova file, which is a whole game in one file made by Kova Dev. */
+export function readPacked(text) {
+  try {
+    const files = decode(JSON.parse(text).files);
+    delete files["save.dat"];
+    if (Object.keys(files).length) return files;
+  } catch { /* said below */ }
+  throw new Error("This .kova file is damaged. Make it again in Kova Dev.");
 }
 
 /* A submission is the game as compressed JSON in base64, inside a GitHub issue. */

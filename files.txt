@@ -11,7 +11,7 @@
 802713180 34988 kova/main.lua
 1476030573 2708 kova/pad/main.lua
 2443584267 1210 kova/sound.lua
-812564820 3322 kova/store.lua
+782211995 4113 kova/store.lua
 4255791489 7120 kova/verify.lua
 2768851178 838 startup.lua
-1505711 4 kova/version.txt
+1505742 4 kova/version.txt

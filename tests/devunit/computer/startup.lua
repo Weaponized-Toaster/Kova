@@ -73,6 +73,16 @@ local function run()
   hint, rest = hints.get("x = k.key") is(hint, "keyHeld keyPressed keys", "choices") is(rest, "", "no single completion")
   is(hints.get("g.rect(1, 2"), "g.rect(x, y, w, h, colour)", "inside a call") is(hints.get("local x"), nil, "no hint")
 
+  -- a .kova file gives back exactly what went in, for every kind of byte
+  local store = require "store"
+  local bytes = {}
+  for i = 0, 255 do bytes[i + 1] = string.char(i) end
+  local all = { ["kova.cart"] = '{ title = "T" }', ["a.png"] = table.concat(bytes), ["b"] = "x", ["lib/c.lua"] = "xy", ["empty"] = "" }
+  local game = store.unpack(store.pack("T", "A", all))
+  is(game.title .. game.author, "TA", "title and author")
+  for name, data in pairs(all) do assert(game.files[name] == data, name .. " changed") end
+  assert(not store.unpack("junk") and not store.unpack(store.pack("T", "A", { ["startup.lua"] = "x", ["kova.cart"] = "{ }" })), "bad files are refused")
+
   -- a long file stays quick
   local lines = {}
   for i = 1, 3000 do lines[i] = "local v" .. i .. " = g.rect(1, 2, 'x') -- [[ note" end

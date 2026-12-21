@@ -1,13 +1,20 @@
 // The page for sharing a game.
-import { check, checkPublic, pack, readGame, toText } from "./kova.js?v=e842f2fb";
-import { $, REPO, el, verdict } from "./site.js?v=e842f2fb";
+import { check, checkPublic, pack, readGame, readPacked, toText } from "./kova.js?v=91a09f2c";
+import { $, REPO, el, verdict } from "./site.js?v=91a09f2c";
 
-// list: [{path, file}]. The game is the folder that has kova.cart in it.
+// list: [{path, file}]. The game is a .kova file, or the folder that has kova.cart in it.
 async function take(list) {
   const out = $("result");
   try {
+    const packed = list.filter(f => /\.kova$/i.test(f.path));
+    if (packed.length > 1) throw new Error("Share one game at a time.");
+    if (packed.length && list.length === 1) {
+      if (packed[0].file.size > 1e6) throw new Error("That file is too big to be a Kova game.");
+      const files = readPacked(await packed[0].file.text());
+      return offer(files, readGame(files));
+    }
     const carts = list.filter(f => /(^|\/)kova\.cart$/.test(f.path)).sort((a, b) => a.path.length - b.path.length);
-    if (!carts.length) throw new Error("There is no kova.cart file. Choose the folder that has it.");
+    if (!carts.length) throw new Error("There is no kova.cart file. Choose the .kova file from Kova Dev, or the folder that has kova.cart in it.");
     const root = carts[0].path.slice(0, -"kova.cart".length);
     const inside = list.filter(f => f.path.startsWith(root)).map(f => ({ name: f.path.slice(root.length), file: f.file }))
       .filter(f => f.name !== "save.dat" && !/(^|\/)(\.|Thumbs\.db$|desktop\.ini$)/.test(f.name));

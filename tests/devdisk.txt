@@ -101,9 +101,10 @@ has snakecart/kova.cart kova.snake
 click 38 1
 until term Safety check: nothing
 tap 264 264 257
-until term 3. Drop the Snake Copy
+until term Made Snake Copy.kova
 tshot devdisk_share
 tap 257
+has computer/Snake%20Copy.kova "files"
 # back home, delete the game
 click 2 1
 click 2 1

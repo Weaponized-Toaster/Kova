@@ -31,6 +31,13 @@ no({ "kova.cart": "{ id = f() }", "m.lua": "" }, /line 1/);
 no({ "kova.cart": cart.replace('"T"', '"<this title is much too long>"'), "m.lua": "" }, /at most 19/);
 await assert.rejects(kova.unpack("nothing"), /no game/);
 await assert.rejects(kova.unpack("```kova-game\nAAAA\n```"), /damaged/);
+// A game that Kova Dev packed into one file.
+const packed = JSON.stringify({ title: "T", files: kova.encode({ "kova.cart": cart, "m.lua": "\xff\0x", "save.dat": "mine" }) });
+assert.deepEqual(kova.readPacked(packed), { "kova.cart": cart, "m.lua": "\xff\0x" }, "saves are left out");
+for (const bad of ["", "{}", "[1]", '{"files":{"a":"%"}}', '{"files":{"a":5e400}}']) assert.throws(() => kova.readGame(kova.readPacked(bad)));
+// The real one, if the devdisk test has made it.
+const made = ".emu/work/devdisk/computer/Snake Copy.kova";
+if (existsSync(new URL(made, root))) assert.equal(kova.readGame(kova.readPacked(read(made))).cart, "al.snakecopy");
 // Sensitive content. The words here are in ROT13, like in docs/words.js.
 const rot13 = s => s.replace(/[a-z]/gi, c => String.fromCharCode((c.charCodeAt(0) - (c < "a" ? 65 : 97) + 13) % 26 + (c < "a" ? 65 : 97)));
 const word = rot13("shpx");

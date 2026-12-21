@@ -2,6 +2,10 @@
 
 Every version of Kova, newest first. For more about the newest one, see [latest.md](latest.md).
 
+## 1.9
+- Kova Dev: a game can be made into one `.kova` file, to share on the website or with a friend
+- Website: takes `.kova` files
+
 ## 1.8
 - Kova Dev: a version of Kova for making games, installed with `Installer dev`
 - Code editor with Lua colours, mistakes shown while typing, undo, find, and hints for Kova's functions

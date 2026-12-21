@@ -25,7 +25,8 @@ if "dev" in sys.argv:
     made = computer / "kova_games/Real Game"
     code = (made / "main.lua").read_text() if (made / "main.lua").exists() else ""
     for what, ok in (("the typed line was saved", code.startswith("\n-- typed in game-- A new Kova game")),
-                     ("the dropped file arrived", (made / "extra.lua").exists() and (made / "extra.lua").read_text() == "return 5")):
+                     ("the dropped file arrived", (made / "extra.lua").exists() and (made / "extra.lua").read_text() == "return 5"),
+                     ("a dropped .kova file became a game", (computer / "kova_games/Friend/main.lua").exists())):
         lines.append(f"KOVATEST {'ok' if ok else 'FAIL'} {what}")
     print("\n".join(lines))
     if "KOVATEST done" not in lines or any(" FAIL " in l for l in lines):

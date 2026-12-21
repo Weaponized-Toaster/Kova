@@ -49,6 +49,11 @@ and long code: Minecraft's paste stops at the first line, and at 512 characters.
 
 ## Share a game
 
-The website needs the game's folder. In a single player world it is in your Minecraft folder, under
-`saves/(your world)/computercraft/computer/(computer's ID)/kova_games`. Drop it on the
-[Share yours](https://weaponized-toaster.github.io/Kova/share.html) page. **Disk**, then **Share it on the website**, shows the ID.
+1. Choose **Disk**, then **Make a file to share**. The whole game goes into one file, such as `My Game.kova`.
+2. Drop that file on the [Share yours](https://weaponized-toaster.github.io/Kova/share.html) page. Nothing else is needed: not the
+   computer, not your world, and not your saved scores.
+
+Minecraft can't hand files to your real computer, so you have to fetch it: it is in your world's folder, in
+`computercraft/computer/(computer's ID)`. On a server, ask its owner.
+
+You can also send the file to a friend. Dropped onto the Kova Dev window, it becomes one of their games.

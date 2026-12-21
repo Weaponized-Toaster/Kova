@@ -4,6 +4,7 @@ local cart = require "cart"
 local gfx = require "gfx"
 local gpu = require "gpu"
 local verify = require "verify"
+local store = require "store"
 local ui = require "dev.ui"
 local text = require "dev.text"
 local hints = require "dev.hints"
@@ -250,7 +251,7 @@ function studio.help(back)
     "Ctrl+V  paste              Ctrl+D  copy line",
     "Tab     finish a word      Ctrl+O  files",
     "",
-    "To add files from your real computer, drop them onto this window while a game is open.",
+    "To add files from your real computer, or a whole .kova game, drop them onto this window.",
     "What games can do: docs/MAKING_GAMES.md at github.com/Weaponized-Toaster/Kova",
   }, rows = { { "OK", back } } }
 end
@@ -468,12 +469,12 @@ function cartridge()
   rows[#rows + 1] = { "Safety check: " .. (#found == 0 and "nothing suspicious" or #found .. (#found == 1 and " warning" or " warnings")), function()
     message("Safety check", #found == 0 and "Players won't see any warnings." or { "Players will see these warnings:", "", table.unpack(found, 1, 6) }, cartridge)
   end }
-  rows[#rows + 1] = { "Share it on the website", function()
-    message("Share it", { "The website needs the game's folder from your real computer:", "",
-      "1. Open your Minecraft folder, then saves, then your world.",
-      "2. Open computercraft, computer, " .. os.getComputerID() .. ", kova_games.",
-      "3. Drop the " .. project.name .. " folder on the Share yours page of weaponized-toaster.github.io/Kova", "",
-      "On a server, only its owner can reach the folder." }, cartridge)
+  rows[#rows + 1] = { "Make a file to share", function()
+    local file = project.name .. ".kova"
+    local ok, err = cart.writeFile("/" .. file, store.pack(m.title, m.author, all))
+    if not ok then return message("It did not work", tostring(err), cartridge) end
+    message("Made " .. file, { "The whole game is in this one file. Nothing else is needed: drop it on the Share yours page of", "weaponized-toaster.github.io/Kova", "",
+      "It is in your world's folder, under", "computercraft/computer/" .. os.getComputerID(), "On a server, its owner has to get it for you." }, cartridge)
   end }
   list { title = m.title, back = back, about = about, rows = rows }
 end
@@ -605,8 +606,35 @@ function studio.updating(done, total)
   ui.dirty = true
 end
 
+-- Someone's .kova file becomes a game of its own.
+local function addGame(text)
+  local game = store.unpack(text)
+  if not game then return "This is not a Kova game." end
+  local folder = game.title:gsub("[^%w _-]", ""):gsub("^[ -]+", ""):gsub("%s+$", "")
+  if folder == "" then folder = "Game" end
+  local name, n = folder, 1
+  while fs.exists(fs.combine(GAMES, name)) do
+    n = n + 1
+    name = folder .. " " .. n
+  end
+  for file, data in pairs(game.files) do
+    local ok, err = cart.writeFile(fs.combine(GAMES, name, file), data)
+    if not ok then
+      fs.delete(fs.combine(GAMES, name))
+      return tostring(err)
+    end
+  end
+  openGame(name)
+end
+
 local function addFiles(dropped)
-  if not project or ui.view == running then return end
+  if ui.view == running then return end
+  if #dropped == 1 and dropped[1].getName():lower():find("%.kova$") then
+    save()
+    local problem = addGame(dropped[1].readAll() or "")
+    return problem and message("Not added", problem, home)
+  end
+  if not project then return message("Open a game first", "Then drop the files here to add them to it. A whole game in a .kova file can be dropped here.", home) end
   save()
   local added, problem = 0, nil
   for _, file in ipairs(dropped) do

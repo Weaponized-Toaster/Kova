@@ -22,13 +22,33 @@ local function decode(text)
   return table.concat(out)
 end
 
+local function encode(data)
+  local digits, out = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", {}
+  for i = 1, #data, 3 do
+    local a, b, c = data:byte(i, i + 2)
+    local n = a * 65536 + (b or 0) * 256 + (c or 0)
+    for shift = 1, 4 do
+      local at = math.floor(n / 64 ^ (4 - shift)) % 64 + 1
+      out[#out + 1] = (shift == 3 and not b or shift == 4 and not c) and "=" or digits:sub(at, at)
+    end
+  end
+  return table.concat(out)
+end
+
 -- Names come from the internet, so nothing may point outside the disk or run when the computer starts.
 local function safeName(name)
   return type(name) == "string" and #name <= 80 and name:find("^[%w_-][%w_. /-]*$") and not name:find("..", 1, true)
     and not name:find("//", 1, true) and not name:lower():find("^ *startup")
 end
 
-local function read(text)
+-- A whole game as one text: what the website has in games/<id>.json, and what a .kova file is.
+function store.pack(title, author, files)
+  local packed = {}
+  for name, data in pairs(files) do packed[name] = encode(data) end
+  return textutils.serialiseJSON { title = title, author = author, files = packed }
+end
+
+function store.unpack(text)
   local game = #text <= MOST and textutils.unserialiseJSON(text)
   if type(game) ~= "table" or type(game.files) ~= "table" then return nil end
   local files = {}
@@ -62,7 +82,7 @@ function store.handle(ev)
   waiting = nil
   if missing then return request.done(nil, "There is no game with the ID " .. request.id .. ". Check the number on the website.") end
   if name == "http_failure" then return request.done(nil, "Could not reach the website: " .. tostring(response)) end
-  local game = read(text or "")
+  local game = store.unpack(text or "")
   if not game then return request.done(nil, "The download was damaged. Try again.") end
   request.done(game)
 end

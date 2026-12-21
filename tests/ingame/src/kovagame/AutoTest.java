@@ -122,7 +122,17 @@ public final class AutoTest implements ClientModInitializer {
                     mc.gui.screen().onFilesDrop(java.util.List.of(file));
                 } catch (java.io.IOException e) { throw new RuntimeException(e); }
             }
-            case 300 -> { shot("dev6_dropped"); tap(ESC); System.out.println("KOVATEST done"); mc.stop(); }
+            case 290 -> { // a whole game, dropped on the list of files
+                shot("dev6_dropped");
+                try {
+                    var file = mc.gameDirectory.toPath().resolve("Friend.kova");
+                    var b64 = java.util.Base64.getEncoder();
+                    java.nio.file.Files.writeString(file, "{\"title\":\"Friend\",\"files\":{\"kova.cart\":\"" + b64.encodeToString("{ id = \"a.b\", title = \"Friend\", author = \"F\", main = \"main.lua\" }".getBytes())
+                        + "\",\"main.lua\":\"" + b64.encodeToString("-- from a friend".getBytes()) + "\"}}");
+                    mc.gui.screen().onFilesDrop(java.util.List.of(file));
+                } catch (java.io.IOException e) { throw new RuntimeException(e); }
+            }
+            case 315 -> { shot("dev7_friend"); tap(ESC); System.out.println("KOVATEST done"); mc.stop(); }
             default -> { }
         }
     }
