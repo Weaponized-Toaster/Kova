@@ -335,6 +335,7 @@ function studio.linkHelp(back)
     "Drag a dot    make a wire. Right-click it to delete",
     "Click a blank fill it in     Drag a title   move it",
     "Drag or wheel look around    Home   back to the top",
+    "M  a map of it all           Ctrl+F find words",
     "Shift+drag    choose more    Delete  remove them",
     "Ctrl+Z undo   Ctrl+Y redo    Ctrl+D  copy",
     "Dark titles aren't joined to an event yet.",

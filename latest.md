@@ -1,4 +1,13 @@
-# Kova 2.4: repeats wait for Wait
+# Kova 2.5: map, find, and no more typos
+
+KovaLink is easier to find your way around:
+
+- **M** shows a **map** of the whole game, smaller, with the part on your screen lit. Click a place or a node to go there.
+- **Ctrl+F** finds words in your nodes, in their titles and in what you filled in, such as `playeridle1`. Enter goes to the next one.
+- In **Set its**, when *what* is `picture` or `kind`, you now choose *to* from a list instead of typing it. A picture name that
+  doesn't exist shows up as a mistake, and renaming a picture renames it in Set its too.
+
+## Kova 2.4: repeats wait for Wait
 
 In KovaLink, **Repeat** and **Repeat until** now wait for a **Wait** in their steps. While one is still waiting, they don't go round
 again, and the arrow in their title doesn't go on yet. So *Repeat 10 times: move right 1, wait 0.1 seconds* moves smoothly for one

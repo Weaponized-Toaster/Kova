@@ -2,6 +2,12 @@
 
 Every version of Kova, newest first. For more about the newest one, see [latest.md](latest.md).
 
+## 2.5
+- KovaLink: M shows a map of the whole game; click it to go there
+- KovaLink: Ctrl+F finds words in nodes
+- KovaLink: Set its picture and Set its kind are chosen from a list, and a picture that doesn't exist is a mistake
+- KovaLink: renaming a picture also renames it in Set its
+
 ## 2.4
 - KovaLink: Repeat and Repeat until wait for a Wait in their steps before they go round again, or go on
 

@@ -28,6 +28,8 @@ Choose **New game**, then **An empty game, in KovaLink**. You get a little creat
 | Drag a node | Move it |
 | Right-click a node | Copy, unplug or delete it |
 | Drag the background, wheel, arrows | Look around. Shift+wheel goes sideways, Home goes back to the top |
+| M | A map of the whole game, smaller. The lit part is what's on the screen; click a place or a node to go there |
+| Ctrl+F | Find words in node titles and in what is filled in, such as `playeridle1`. Enter goes to the next one |
 | Shift+click, Shift+drag | Choose several nodes |
 | Delete, Ctrl+D | Delete, copy |
 | Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut and paste, also into another game |
@@ -81,6 +83,8 @@ Good to know:
   with it; text and *Fill the screen* stay put, so a score stays in its corner. *Start again* puts the camera back. For a smooth pan,
   move it a little at a time, for example in *Repeat until*.
 - **Flip** mirrors a thing's picture left to right, or upside down. Set *flipped* to no to turn it back.
+- In *Set its*, when **what** is `picture` or `kind`, **to** is chosen from a list, so a name can't be typed wrong. A picture
+  name that doesn't exist is shown as a mistake.
 - **Lists** keep many values in order, such as the places of a snake's tail. Like variables, they have names and start empty.
   Item 1 is the first one, -1 the last, -2 the one before it. An item that isn't there is 0.
 - *Are they touching?* also says which side of *thing* touches *other*: **up**, **down**, **left** or **right**. Things count as touching

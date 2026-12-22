@@ -233,6 +233,14 @@ local function run()
 
   -- mistakes name the node
   d = new()
+  d.pictures.p = { "55", "55" }
+  local mk2, sp = d:add("make", 0, 0), d:add("setprop", 0, 0)
+  mk2.set.picture, sp.set.name, sp.set.value = "p", "picture", "pp"
+  d:connect(d:add("start", 0, 0), "then", mk2, "flow") d:connect(mk2, "then", sp, "flow")
+  is(problem(d), 'There is no picture called "pp".', "a picture name typed wrong in Set its")
+  sp.set.value = "p" is(problem(d), "none", "the right one")
+  sp.set.name, sp.set.value = "size", 2 is(problem(d), "none", "other things aren't pictures")
+  d = new()
   local f, box = d:add("frame", 0, 0), d:add("box", 5, 0)
   d:connect(f, "then", box, "flow")
   local text, id = problem(d) is(text, "This only works in When drawing.", "drawing") is(id, box.id, "its node")

@@ -140,7 +140,10 @@ function pictures.list(d, back, choose)
         { "Rename", function() ask("Rename " .. name, name, function(new)
           d:mark()
           d.pictures[new], d.pictures[name] = d.pictures[name], nil
-          for _, n in ipairs(d.nodes) do if n.set.picture == name then n.set.picture = new end end
+          for _, n in ipairs(d.nodes) do
+            if n.set.picture == name then n.set.picture = new end
+            if n.type == "setprop" and n.set.name == "picture" and n.set.value == name then n.set.value = new end
+          end
           again()
         end) end },
         { "Copy", function() ask("What is the copy called?", name .. " 2", function(new)

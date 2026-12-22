@@ -282,3 +282,34 @@ until term Yes if they touch
 wait 25
 tshot link_sides
 has computer/kova_games/Loop/main.link type = "touching"
+# the map
+tap 77
+until term Click a place
+tshot link_map
+click 3 3
+until term Run F5
+# Ctrl+F
+tap 341+70
+until term Find:
+type touching
+tap 257
+until term 1 of 1
+tshot link_find
+# Set its picture and kind come from lists
+tap 32
+until term Type to search
+type set its
+tap 257
+until term Changes x, y
+click 27 9
+up 27 9
+until term Set its: what
+click 5 5
+wait 2
+click 27 10
+up 27 10
+until term New picture
+tshot link_setpic
+tap 259
+wait 25
+has computer/kova_games/Loop/main.link ["name"] = "picture"

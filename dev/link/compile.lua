@@ -293,6 +293,11 @@ end]] },
 }
 
 -- Fills result, or stops with a mistake: error({ node =, text = }).
+local function shownValue(v)
+  if type(v) == "boolean" then return v and "yes" or "no" end
+  return tostring(v)
+end
+
 local function translate(d, source, result)
   local out, blame, depth, now = {}, {}, 0, nil -- lines, whose they are, indenting, and the step being written
   local used, live = {}, result.live
@@ -422,6 +427,9 @@ local function translate(d, source, result)
       return pin.type == "text" and def.outs[wire[2]].type ~= "text" and "tostring(" .. code .. ")" or code
     end
     if pin.type == "choice" then return v end
+    if n.type == "setprop" and pin.key == "value" and n.set.name == "picture" and not d.pictures[v] then
+      fail(n, "There is no picture called \"" .. shownValue(v) .. "\".")
+    end
     if pin.type == "thing" then
       use { "the" }
       return "the(" .. kind(n, v) .. ")"

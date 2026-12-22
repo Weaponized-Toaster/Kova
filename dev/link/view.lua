@@ -146,6 +146,7 @@ function view.open(d, o)
   local chosen = {}                     -- [id] = true
   local mode                            -- what the mouse is doing: { kind = "pan", "move", "box" or "wire", ... }
   local typing                          -- { n =, pin =, text =, fresh = } while a blank is being filled in
+  local finding                         -- { text =, hits =, at = } for Ctrl+F; hits is nil while it is being typed
   local say                             -- a line for the bottom bar
   local buttons = {}
   local wireAt = {}                     -- [character on the screen] = the wire drawn there: { id, pin, "from" or "to" }
@@ -343,8 +344,19 @@ function view.open(d, o)
     ui.list { title = nodes.by[n.type].title .. (pin.label ~= "" and ": " .. pin.label or ""), back = back, rows = rows }
   end
   local LISTS = { colour = true, choice = true, var = true, list = true, kind = true, block = true, prop = true, thing = true }
+  -- Set its picture and Set its kind are chosen from a list, as typing a name wrong is easy.
+  local function namedBy(n, pin)
+    if n.type == "setprop" and pin.key == "value" and (n.set.name == "picture" or n.set.name == "kind") then return n.set.name end
+  end
   local function fillIn(n, pin)
-    if pin.type == "yes" then change(function() n.set[pin.key] = not n.set[pin.key] end)
+    local named = namedBy(n, pin)
+    if named == "picture" then
+      pictures.list(d, back, function(name)
+        change(function() n.set[pin.key] = name end)
+        back()
+      end)
+    elseif named == "kind" then choose(n, { key = pin.key, label = pin.label, type = "kind" })
+    elseif pin.type == "yes" then change(function() n.set[pin.key] = not n.set[pin.key] end)
     elseif pin.type == "pic" then
       pictures.list(d, back, function(name)
         change(function() n.set[pin.key] = name end)
@@ -359,7 +371,7 @@ function view.open(d, o)
     local rows = shapeOf(n).rows
     for step = 1, #rows do
       local row = rows[(pin.at + step - 1) % #rows + 1]
-      if row.side == "in" and row.text and not LISTS[row.pin.type] and row.pin.type ~= "yes" and row.pin.type ~= "pic" then return startTyping(n, row.pin) end
+      if row.side == "in" and row.text and not LISTS[row.pin.type] and row.pin.type ~= "yes" and row.pin.type ~= "pic" and not namedBy(n, row.pin) then return startTyping(n, row.pin) end
     end
   end
 
@@ -518,7 +530,16 @@ function view.open(d, o)
     fill(height, NAVY)
     term.setCursorBlink(false)
     local one = onlyChosen()
-    if typing then
+    if finding and not finding.hits then
+      local text = finding.text:sub(-(width - 9))
+      put(2, height, "Find: ", SILVER, NAVY)
+      put(8, height, text, WHITE, NAVY)
+      term.setTextColour(2 ^ WHITE)
+      term.setCursorPos(8 + #text, height)
+      term.setCursorBlink(true)
+    elseif finding then
+      put(2, height, ("%d of %d with \"%s\". Enter: next."):format(finding.at, #finding.hits, finding.text):sub(1, width - 2), WHITE, NAVY)
+    elseif typing then
       local label = typing.pin.label ~= "" and typing.pin.label or nodes.by[typing.n.type].title
       local text = typing.text:sub(-(width - #label - 6))
       put(2, height, label .. ": ", SILVER, NAVY)
@@ -532,7 +553,131 @@ function view.open(d, o)
     elseif one then
       local dead = checked == d.version and live and not live[one.id] and not nodes.by[one.type].remark
       put(2, height, dead and "Not joined to an event yet, so it does nothing." or nodes.by[one.type].about, WHITE, NAVY)
-    else put(2, height, #d.nodes == 0 and "Right-click to add your first node." or "Right-click: add or cut. Drag: look. F1: help.", SILVER, NAVY) end
+    else put(2, height, #d.nodes == 0 and "Right-click to add your first node." or "Right-click: add or cut. M: map. F1: help.", SILVER, NAVY) end
+  end
+
+  ---------------------------------------------------------------- finding
+
+  -- The nodes with the words in their title or in what is filled in, from the top left.
+  local function search(text)
+    local words, hits = text:lower(), {}
+    for _, n in ipairs(d.nodes) do
+      local def = nodes.by[n.type]
+      local found = def.title:lower():find(words, 1, true)
+      for _, pin in ipairs(def.ins) do
+        if not found and n.set[pin.key] ~= nil and not n.from[pin.key] then found = tostring(shown(pin, n.set[pin.key])):lower():find(words, 1, true) end
+      end
+      if found then hits[#hits + 1] = n end
+    end
+    table.sort(hits, function(a, b)
+      if a.y ~= b.y then return a.y < b.y end
+      return a.x < b.x
+    end)
+    return hits
+  end
+  local function findNext()
+    local alive = {}
+    for _, n in ipairs(finding.hits) do if d.by[n.id] then alive[#alive + 1] = n end end -- some may be deleted since
+    if not alive[1] then
+      finding = nil
+      return
+    end
+    finding.hits = alive
+    finding.at = finding.at % #alive + 1
+    goTo(alive[finding.at].id)
+  end
+
+  ---------------------------------------------------------------- the map
+
+  -- The whole game, smaller, with the part on the screen lit. Clicking a place goes there.
+  local function map()
+    local m = {}
+    local W, H = ui.width, ui.height - 2
+    local spots -- { n =, x =, y =, w =, h = } on the map, the front one last
+    local k, ox, oy
+    local function work()
+      local x1, y1, x2, y2 = cam.x, cam.y, cam.x + W, cam.y + H
+      for _, n in ipairs(d.nodes) do
+        local s = shapeOf(n)
+        x1, y1, x2, y2 = math.min(x1, n.x - 1), math.min(y1, n.y - 1), math.max(x2, n.x + s.w + 1), math.max(y2, n.y + s.h + 1)
+      end
+      k = math.max(1, math.ceil((x2 - x1) / W), math.ceil((y2 - y1) / H))
+      ox = x1 - math.floor((W * k - (x2 - x1)) / 2)
+      oy = y1 - math.floor((H * k - (y2 - y1)) / 2)
+      spots = {}
+      for _, n in ipairs(d.nodes) do
+        local s = shapeOf(n)
+        local x, y = math.floor((n.x - ox) / k), math.floor((n.y - oy) / k)
+        spots[#spots + 1] = { n = n, x = x, y = y, w = math.max(2, math.floor((n.x + s.w - ox) / k) - x), h = math.max(1, math.floor((n.y + s.h - oy) / k) - y) }
+      end
+    end
+    function m.draw()
+      work()
+      local chars, fore, behind = {}, {}, {}
+      local lit = { math.floor((cam.x - ox) / k), math.floor((cam.y - oy) / k), math.ceil((cam.x + W - ox) / k) - 1, math.ceil((cam.y + H - oy) / k) - 1 }
+      for y = 0, H - 1 do
+        chars[y], fore[y], behind[y] = {}, {}, {}
+        for x = 0, W - 1 do
+          local on = x >= lit[1] and x <= lit[3] and y >= lit[2] and y <= lit[4]
+          chars[y][x], fore[y][x], behind[y][x] = " ", WHITE, on and NAVY or BLACK
+        end
+      end
+      local problem = o.problem()
+      local live = d.live
+      for _, spot in ipairs(spots) do
+        local n = spot.n
+        local def = nodes.by[n.type]
+        local fg, bg = BLACK, def.group[2]
+        if live and not live[n.id] and not def.remark then fg, bg = def.group[2], GREY end
+        if chosen[n.id] then fg, bg = BLACK, WHITE end
+        if problem and problem.node == n.id then fg, bg = WHITE, RED end
+        local title = def.remark and tostring(n.set.text or def.title) or def.title
+        for dy = 0, spot.h - 1 do
+          for dx = 0, spot.w - 1 do
+            local x, y = spot.x + dx, spot.y + dy
+            if x >= 0 and x < W and y >= 0 and y < H then
+              chars[y][x] = dy == 0 and title:sub(dx + 1, dx + 1) or " "
+              if chars[y][x] == "" then chars[y][x] = " " end
+              fore[y][x], behind[y][x] = fg, dy == 0 and bg or GREY
+            end
+          end
+        end
+      end
+      for y = 0, H - 1 do
+        local f, b = {}, {}
+        for x = 0, W - 1 do f[x + 1], b[x + 1] = HEX:sub(fore[y][x] + 1, fore[y][x] + 1), HEX:sub(behind[y][x] + 1, behind[y][x] + 1) end
+        term.setCursorPos(1, y + 2)
+        term.blit(table.concat(chars[y], "", 0, W - 1), table.concat(f), table.concat(b))
+      end
+      fill(1, NAVY)
+      put(1, 1, " \17 Back ", CYAN, NAVY)
+      put(10, 1, "Map" .. (k > 1 and " (1/" .. k .. " size)" or ""), WHITE, NAVY)
+      fill(ui.height, NAVY)
+      put(2, ui.height, "Click a place to go there. Lit: the screen now.", SILVER, NAVY)
+      term.setCursorBlink(false)
+    end
+    function m.click(_, x, y)
+      if y == 1 then
+        if x <= 8 then back() end
+        return
+      end
+      if y == ui.height then return end
+      local mx, my = x - 1, y - 2
+      for i = #spots, 1, -1 do
+        local s = spots[i]
+        if mx >= s.x and mx < s.x + s.w and my >= s.y and my < s.y + s.h then
+          back()
+          return goTo(s.n.id)
+        end
+      end
+      cam.x = ox + mx * k + math.floor(k / 2) - math.floor(W / 2)
+      cam.y = oy + my * k + math.floor(k / 2) - math.floor(H / 2)
+      back()
+    end
+    function m.key(key)
+      if key == "m" or key == "backspace" or key == "enter" or key == "numPadEnter" or key == "tab" then back() end
+    end
+    ui.show(m)
   end
 
   ---------------------------------------------------------------- mouse and keys
@@ -592,7 +737,7 @@ function view.open(d, o)
   end
 
   function v.click(button, x, y)
-    say = nil
+    say, finding = nil, nil
     if #buttons == 0 then v.draw() end -- clicked before it was ever drawn
     finish()
     if y == 1 then
@@ -713,14 +858,32 @@ function view.open(d, o)
   end
 
   function v.char(c)
+    if finding and not finding.hits then finding.text = finding.text .. c return end
     if not typing then return end
     typing.text, typing.fresh = (typing.fresh and "" or typing.text) .. c, false
   end
   function v.paste(str)
+    if finding and not finding.hits then finding.text = finding.text .. str:gsub("[^ -~]", " ") return end
     v.char((str:gsub("[^ -~]", " ")))
   end
 
   function v.key(key, ctrl, shift)
+    if finding and not finding.hits then
+      if key == "enter" or key == "numPadEnter" then
+        local hits = finding.text ~= "" and search(finding.text) or {}
+        if hits[1] then
+          finding.hits, finding.at = hits, 0
+          findNext()
+        else
+          say = finding.text ~= "" and ("Nothing has \"" .. finding.text .. "\" in it."):sub(1, ui.width - 2) or nil
+          finding = nil
+        end
+      elseif key == "backspace" then finding.text = finding.text:sub(1, -2)
+      elseif key == "tab" then finding = nil end
+      return
+    end
+    if finding and (key == "enter" or key == "numPadEnter" or key == "f3") then return findNext() end
+    finding = nil
     if typing then
       if key == "enter" or key == "numPadEnter" then finish()
       elseif key == "tab" then nextField()
@@ -741,6 +904,9 @@ function view.open(d, o)
         if key == "x" then delete() end
         say = #clip .. (#clip == 1 and " node" or " nodes") .. " copied. Ctrl+V puts them back in."
       elseif key == "o" then o.files()
+      elseif key == "f" then
+        finish()
+        finding = { text = "" }
       elseif key == "s" then
         o.check()
         say = "Saved. Kova also saves by itself."
@@ -754,12 +920,13 @@ function view.open(d, o)
       local first = d.nodes[1]
       for _, n in ipairs(d.nodes) do if n.y < first.y or n.y == first.y and n.x < first.x then first = n end end
       cam.x, cam.y = first.x - 2, first.y - 1
+    elseif key == "m" then map()
     elseif key == "f1" then o.help(back) end
   end
   -- Ctrl+V arrives as a paste, but only if the real clipboard has text in it.
   local typed = v.paste
   function v.paste(str)
-    if typing then return typed(str) end
+    if typing or finding and not finding.hits then return typed(str) end
     if not clip then return end
     local left, top = math.huge, math.huge
     for _, c in ipairs(clip) do left, top = math.min(left, c.x), math.min(top, c.y) end
