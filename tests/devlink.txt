@@ -1,4 +1,4 @@
-# KovaLink: start from no code, join nodes with the mouse, play, and find mistakes
+# KovaLink: an empty game, then the template: join nodes with the mouse, play, and find mistakes
 monitor 4 3
 drive
 speaker
@@ -7,16 +7,58 @@ until term Your games
 tap 257
 until term Start with
 tshot link_start
+# empty is really empty: no nodes, no pictures. The map, find and F5 still work, and so does the first node
 tap 264 257
 until term What is it called?
-type Links
+type Blank
 tap 257
 until term Who are you?
 type Al
 tap 257
-until term When it starts
+until term add your first node
 wait 15
 tshot link_empty
+hasnt computer/kova_games/Blank/main.link type =
+hasnt computer/kova_games/Blank/main.link 5555
+tap 77
+wait 5
+tshot link_empty_map
+tap 77
+until term add your first node
+tap 341+70
+until term Find:
+type coin
+tap 257
+wait 5
+tap 259 259 259 259 259
+until term add your first node
+tap 268
+tap 294
+until term Stop
+wait 10
+shot link_empty_play
+tap 294
+until term add your first node
+click 10 8 2
+up 10 8
+until term Type to search
+type when it st
+tap 257
+until term When it starts
+wait 25
+has computer/kova_games/Blank/main.link type = "start"
+click 3 1
+until term Your games
+tap 257
+until term Start with
+# the template
+tap 264 264 257
+until term What is it called?
+type Links
+tap 257
+until term When it starts
+wait 15
+tshot link_template
 has computer/kova_games/Links/main.lua Made by KovaLink
 has computer/kova_games/Links/main.link kovalink = 1
 tap 294
@@ -179,7 +221,7 @@ click 3 1
 until term Your games
 tap 257
 until term Start with
-tap 264 264 257
+tap 264 264 264 257
 until term What is it called?
 type Catcher
 tap 257
@@ -219,7 +261,7 @@ until term Every so often
 # an older file without its Lua; join two steps by clicking one dot and then the other
 click 3 1
 until term Your games
-click 5 6
+click 5 7
 until term When pressed
 wait 15
 has computer/kova_games/Crash/main.lua function on.press_3
@@ -242,7 +284,7 @@ tshot link_crash
 # Repeat until: wire a button into its until arrow, and it goes on when that is pressed
 click 3 1
 until term Your games
-click 5 8
+click 5 9
 until term Repeat until
 wait 15
 click 20 11

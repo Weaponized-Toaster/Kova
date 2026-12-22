@@ -49,7 +49,7 @@ local function problem(d) local r = compile(d, "main.link") return r.problem and
 
 local function run()
   -- the starter games: the file reads back as it was, and they play
-  for _, name in ipairs { "empty", "example" } do
+  for _, name in ipairs { "player", "example" } do
     local source = read("/kova/dev/link/" .. name .. ".link")
     local d = assert(doc.open(source))
     is(d:text(), source, name .. " reads back the same")
@@ -57,7 +57,7 @@ local function run()
     for _, n in ipairs(d.nodes) do assert(r.live[n.id] or n.type == "remark", name .. ": node " .. n.id .. " is unused") end
     held.right = true
     local _, things = step(5)
-    is(things[1].x, name == "empty" and 85 or 93, name .. " moves") held.right = nil
+    is(things[1].x, name == "player" and 85 or 93, name .. " moves") held.right = nil
     if name == "example" then
       math.randomseed(1)
       local var
@@ -72,6 +72,14 @@ local function run()
       is(var.score, 0, "starts again after three misses") held = {}
     end
   end
+
+  -- an empty game has nothing in it, and still runs
+  local source = read("/kova/dev/link/empty.link")
+  local empty = assert(doc.open(source))
+  is(empty:text(), source, "empty reads back the same")
+  is(#empty.nodes, 0, "an empty game has no nodes")
+  is(next(empty.pictures), nil, "an empty game has no pictures")
+  play(empty)(3)
 
   -- every step and value, one by one, with what it starts with
   for _, def in ipairs(nodes.list) do

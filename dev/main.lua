@@ -445,6 +445,7 @@ local function chooseStart()
   local rows = {
     { "An empty game, in Lua", function() newGame() end },
     { "An empty game, in KovaLink", example("empty.link"), note = "no code" },
+    { "A player to move, in KovaLink", example("player.link"), note = "template" },
     { "An example, in KovaLink", example("example.link"), note = "Star Catcher" },
   }
   local function add(dir, title, note)

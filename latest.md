@@ -1,4 +1,11 @@
-# Kova 2.6: 3D in KovaLink
+# Kova 2.6.1: empty means empty
+
+**An empty game, in KovaLink** now starts with nothing in it: no nodes and no pictures.
+
+The little creature you can walk around is still there, as a template: choose **A player to move, in KovaLink** under **New game**.
+Games you already made stay as they are.
+
+## Kova 2.6: 3D in KovaLink
 
 If Kova Dev's computer has **Tom's GPU** and a wall of its monitors, KovaLink can now make **3D games**.
 

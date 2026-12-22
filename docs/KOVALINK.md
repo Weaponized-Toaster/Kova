@@ -5,8 +5,11 @@ KovaLink makes games without writing code. You put **nodes** on the screen and l
 
 ![KovaLink](images/link.png)
 
-Choose **New game**, then **An empty game, in KovaLink**. You get a little creature that you can walk around. Press **F5** to play it.
-**An example, in KovaLink** is a whole game, Star Catcher, to look at and change.
+Choose **New game**, then one of these. Press **F5** to play it.
+
+- **An empty game, in KovaLink** has nothing in it. Right-click to add your first node.
+- **A player to move, in KovaLink** is a template: a little creature that you can already walk around.
+- **An example, in KovaLink** is a whole game, Star Catcher, to look at and change.
 
 ## How it works
 
@@ -40,7 +43,7 @@ Choose **New game**, then **An empty game, in KovaLink**. You get a little creat
 
 ## Try it: something to catch
 
-Start with an empty game.
+Start with the template, **A player to move, in KovaLink**.
 
 1. **Art**: make a new picture called `coin` and paint it.
 2. Drag from the arrow on the right of *Make a thing* to nothing, and choose **Make a thing**. Set its kind to `coin`, its picture to `coin`,

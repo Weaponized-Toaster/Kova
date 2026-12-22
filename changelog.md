@@ -2,6 +2,10 @@
 
 Every version of Kova, newest first. For more about the newest one, see [latest.md](latest.md).
 
+## 2.6.1
+- KovaLink: an empty game starts empty, with no nodes or pictures
+- KovaLink: the player you can walk around is now a template, "A player to move", under New game
+
 ## 2.6
 - KovaLink: 3D, with Tom's GPU: a 3D group (make a 3D thing, draw all 3D things, 3D camera, draw a 3D box, draw a triangle)
 - KovaLink: 3D models on the Art page, built a layer at a time, turning on the GPU screen while you build

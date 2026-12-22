@@ -19,7 +19,7 @@ plain Kova; your games stay in `/kova_games`.
 
 ## Make a game
 
-1. Open the computer and choose **New game**. Start empty, in Lua or in [KovaLink](KOVALINK.md), or with a copy of Snake, Tunnel Runner or the cartridge in the drive.
+1. Open the computer and choose **New game**. Start empty, in Lua or in [KovaLink](KOVALINK.md), with a template, or with a copy of Snake, Tunnel Runner or the cartridge in the drive.
 2. Write code. Kova saves by itself, and shows the first mistake in red at the bottom. Click it to go to its line.
 3. Press **F5** to play. The game runs on the monitor, and at half size in the computer's window so you can test without closing it.
    Press Esc to look at the monitor, and use the Keyboard block to play there. F5 stops the game.
