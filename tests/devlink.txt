@@ -272,6 +272,10 @@ has computer/kova_games/Loop/main.link type = "press", x = 2, y = 9, set = { ["b
 click 30 15 2
 up 30 15
 until term Type to search
+absent term 3D
+type 3d box
+until term Nothing found
+tap 259 259 259 259 259 259
 click 3 9
 until term Make a list
 tshot link_lists

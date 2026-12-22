@@ -1,0 +1,29 @@
+# A cartridge that says it needs a GPU: on an advanced monitor it says so and won't start; with a GPU it plays
+monitor 4 3
+drive
+on
+until mon Put a floppy
+insert demo3d
+until mon Needs Tom's GPU
+wait 30
+shot gpuneeded_home
+key 32
+keyup 32
+until mon draws in 3D
+shot gpuneeded_message
+absent mon could be malicious
+key 32
+keyup 32
+until mon Needs Tom's GPU
+nogpu
+gpu 5 4
+until gpu BY TEST
+key 32
+keyup 32
+until gpu COULD BE MALICIOUS
+key 68
+keyup 68
+wait 2
+key 32
+keyup 32
+until gpu OVERLAY TEXT

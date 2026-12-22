@@ -1,6 +1,6 @@
 // The page of one game: game.html?id=2
-import { checkContent, decode } from "./kova.js?v=6536a0a9";
-import { $, GAMES, cartridge, clean, el, verdict } from "./site.js?v=6536a0a9";
+import { checkContent, decode } from "./kova.js?v=3b2239c9";
+import { $, GAMES, cartridge, clean, el, verdict } from "./site.js?v=3b2239c9";
 
 function code(game, files) {
   if (checkContent(files).length) return [el("p", { className: "warned" }, "Its files are hidden, because they have sensitive content.")];
@@ -32,6 +32,7 @@ try {
         el("h1", {}, game.title),
         el("p", { className: "quiet" }, `by ${game.author}. ${Math.ceil(game.bytes / 1000)} KB. Shared by ${game.owner} on GitHub.`),
         game.description ? el("p", {}, game.description) : null,
+        game.gpu ? el("p", {}, "It draws in 3D, so it needs Tom's GPU and its monitors. It can't be played on an Advanced Monitor.") : null,
         el("p", {}, "To play, put in a blank floppy, choose Install New Game and type"),
         el("p", { className: "id" }, String(game.id)))),
       el("h2", {}, "Safety check"), verdict(game.warnings),

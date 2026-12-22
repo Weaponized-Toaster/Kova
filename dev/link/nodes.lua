@@ -3,7 +3,7 @@
 -- A node has ins (what goes in) and outs. An in is { key, label, type, first value, choices }.
 -- Types with a pin, so a wire can go in:  num text yes thing any colour
 --   flow: another arrow for white wires, besides the one in the title
--- Types that are only filled in:          kind pic var list block prop key choice
+-- Types that are only filled in:          kind pic model var list block prop key choice
 -- run: the Lua of a step.  value (or values, one for each out): the Lua of a value.
 --   values: for a node with several outs, the Lua of each one but the first.
 --   $key is replaced by what goes in, and @key by the place that keeps this step's own out.
@@ -11,10 +11,11 @@
 -- use: the helpers it needs, from compile.lua.
 local nodes = { list = {}, by = {} }
 
-local ORANGE, MAGENTA, SKY, YELLOW, LIME, PINK, SILVER, CYAN, PURPLE = 1, 2, 3, 4, 5, 6, 8, 9, 10
+local ORANGE, MAGENTA, SKY, YELLOW, LIME, PINK, SILVER, CYAN, PURPLE, GREEN = 1, 2, 3, 4, 5, 6, 8, 9, 10, 13
 nodes.groups = {
   { "Events", ORANGE }, { "Flow", SKY }, { "Things", CYAN }, { "Drawing", PINK }, { "Values", LIME },
   { "Variables", YELLOW }, { "Lists", MAGENTA }, { "Sound", PURPLE }, { "Other", SILVER },
+  { "3D", GREEN, gpu = true }, -- only shown with a GPU screen, or in a game that has it already
 }
 nodes.pins = { flow = 0, num = LIME, text = PINK, yes = YELLOW, thing = CYAN, any = SILVER, colour = ORANGE }
 
@@ -299,4 +300,28 @@ node("luavalue", "Lua value", "The answer to some Lua, such as var.score * 2.", 
   ins = { { "code", "", "text", "1 + 1" } }, outs = { { "value", "", "any" } }, value = function(n) return "(" .. n.set.code:gsub("[$@]", "%%%0") .. ")" end, lua = "return (%s)" })
 nodes.by.luavalue.ins.code.pin = false
 
+
+---------------------------------------------------------------- 3D, on a GPU screen
+
+group = nodes.groups[10]
+local function num(key, label, first) return { key, label, "num", first } end
+node("make3d", "Make a 3D thing", "Puts a new thing in the game, made from a model.", {
+  ins = { { "kind", "kind", "kind", "player" }, { "model", "model", "model", "" }, num("x", "x", 0), num("y", "y", 0), num("z", "z", 5) },
+  outs = { { "thing", "thing", "thing" } }, use = { "things", "three" }, run = "@thing = make($kind, nil, $x, $y, $z, $model)",
+})
+node("draw3d", "Draw all 3D things", "Draws every thing that has a model.", { use = { "three" }, run = "drawThings3()", draws = true })
+node("camera3d", "3D camera", "Where you see from. Turn: right. Tilt: up.", {
+  ins = { num("x", "x", 0), num("y", "y", 0), num("z", "z", 0), num("turn", "turn", 0), num("tilt", "tilt", 0) }, use = { "three" },
+  run = "three.x, three.y, three.z, three.turn, three.tilt = $x, $y, $z, $turn, $tilt",
+})
+node("box3d", "Draw a 3D box", "A solid box, from its left, top and near corner.", {
+  ins = { num("x", "x", 0), num("y", "y", 0), num("z", "z", 5), num("w", "width", 1), num("h", "height", 1), num("d", "depth", 1),
+    { "colour", "colour", "colour", 5 }, num("turn", "turn", 0) },
+  use = { "three" }, run = "box3($x, $y, $z, $w, $h, $d, $colour, $turn)", draws = true,
+})
+node("tri3d", "Draw a triangle", "Three corners, in 3D.", {
+  ins = { num("x1", "x1", 0), num("y1", "y1", 0), num("z1", "z1", 5), num("x2", "x2", 1), num("y2", "y2", 0), num("z2", "z2", 5),
+    num("x3", "x3", 0), num("y3", "y3", 1), num("z3", "z3", 5), { "colour", "colour", "colour", 5 } },
+  use = { "three" }, run = "triangle3($x1, $y1, $z1, $x2, $y2, $z2, $x3, $y3, $z3, $colour)", draws = true,
+})
 return nodes

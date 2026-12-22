@@ -52,6 +52,18 @@ local function linkOf(name)
 end
 
 local openEditor
+-- A game with 3D says so in kova.cart, so that Kova knows it needs a GPU screen.
+local function needsGpu(name, need)
+  project.gpu = project.gpu or {}
+  project.gpu[name] = need or nil
+  need = next(project.gpu) ~= nil
+  local text = cart.readFile(path("kova.cart"))
+  if not text then return end
+  local line = "\n%s*gpu%s*=%s*true%s*,?"
+  if need == (text:find(line) ~= nil) then return end
+  if need then text = text:gsub("^(%s*{)", "%1\n  gpu = true,", 1) else text = text:gsub(line, "", 1) end
+  if cart.writeFile(path("kova.cart"), text) then project.open["kova.cart"] = nil end
+end
 -- Writes the Lua for a KovaLink file. Returns the mistake that stopped it, or nil.
 local function build(name)
   local d, wrong = openEditor(name)
@@ -59,6 +71,7 @@ local function build(name)
   local r = link.compile(d, name)
   d.live = r.live
   if r.problem then return { file = name, node = r.problem.node, text = r.problem.text } end
+  needsGpu(name, r.gpu)
   local lua = name:gsub("%.link$", ".lua")
   if cart.readFile(path(lua)) ~= r.code then
     local ok, err = cart.writeFile(path(lua), r.code)
@@ -140,6 +153,8 @@ function editLink(name, d, node)
       edit((name:gsub("%.link$", ".lua")))
     end,
     help = function(back) studio.linkHelp(back) end,
+    gpu = function() return gpu.name() ~= nil end,
+    preview = function(draw) return host.preview(draw) end, stopPreview = function() host.stop() end,
   })
 end
 

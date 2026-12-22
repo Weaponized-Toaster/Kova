@@ -119,8 +119,9 @@ function pictures.edit(d, name, back)
 end
 
 -- The list of pictures. With choose, a click picks one instead of opening it.
-function pictures.list(d, back, choose)
-  local function again() pictures.list(d, back, choose) end
+-- more3d: opens the 3D models, if this game can have them.
+function pictures.list(d, back, choose, more3d)
+  local function again() pictures.list(d, back, choose, more3d) end
   local function ask(title, first, done)
     ui.ask(title, "Up to 12 letters.", first, again, function(name)
       if #name > 12 or name:find("[^ -~]") then return "Use at most 12 plain English letters." end
@@ -164,6 +165,7 @@ function pictures.list(d, back, choose)
     d.pictures[name] = clearOf(8, 8)
     pictures.edit(d, name, again)
   end) end, colour = 5 }
+  if more3d and not choose then rows[#rows + 1] = { "3D models", more3d, colour = 13 } end
   ui.list { title = choose and "Which picture?" or "Pictures", back = back, rows = rows, about = choose and { "Click ... to paint one." } or nil }
   ui.view.document = d
 end

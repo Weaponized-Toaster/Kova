@@ -2,6 +2,12 @@
 
 Every version of Kova, newest first. For more about the newest one, see [latest.md](latest.md).
 
+## 2.6
+- KovaLink: 3D, with Tom's GPU: a 3D group (make a 3D thing, draw all 3D things, 3D camera, draw a 3D box, draw a triangle)
+- KovaLink: 3D models on the Art page, built a layer at a time, turning on the GPU screen while you build
+- KovaLink: 3D things work with the other thing nodes, and touching checks depth
+- Games with 3D say gpu = true in kova.cart; Kova won't start them on an Advanced Monitor, and the website shows they need a GPU
+
 ## 2.5
 - KovaLink: M shows a map of the whole game; click it to go there
 - KovaLink: Ctrl+F finds words in nodes

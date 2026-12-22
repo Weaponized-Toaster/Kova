@@ -1,0 +1,24 @@
+{
+  kovalink = 1,
+  pictures = {
+  },
+  models = {
+    ["hut"] = {
+      { "ccc", "ccc", "ccc" },
+      { "ccc", "c.c", "c4c" },
+      { "eee", "eee", "eee" },
+    },
+  },
+  nodes = {
+    { id = 1, type = "start", x = 2, y = 1, to = { ["then"] = 2 } },
+    { id = 2, type = "make3d", x = 22, y = 1, set = { ["kind"] = "player", ["model"] = "hut", ["x"] = -1.5, ["y"] = -2, ["z"] = 6 }, to = { ["then"] = 3 } },
+    { id = 3, type = "camera3d", x = 44, y = 1, set = { ["tilt"] = -20, ["turn"] = 0, ["x"] = 0, ["y"] = -3, ["z"] = 0 } },
+    { id = 4, type = "frame", x = 2, y = 9, to = { ["then"] = 5 } },
+    { id = 5, type = "changeprop", x = 22, y = 9, set = { ["by"] = 3, ["name"] = "turn", ["thing"] = "player" } },
+    { id = 6, type = "draw", x = 2, y = 14, to = { ["then"] = 7 } },
+    { id = 7, type = "clear", x = 22, y = 14, set = { ["colour"] = 3 }, to = { ["then"] = 8 } },
+    { id = 8, type = "box3d", x = 44, y = 14, set = { ["colour"] = 13, ["d"] = 14, ["h"] = 0.5, ["turn"] = 0, ["w"] = 12, ["x"] = -6, ["y"] = 1, ["z"] = 2 }, to = { ["then"] = 9 } },
+    { id = 9, type = "draw3d", x = 64, y = 14, to = { ["then"] = 10 } },
+    { id = 10, type = "write", x = 84, y = 14, set = { ["colour"] = 0, ["size"] = 1, ["text"] = "3D!", ["x"] = 4, ["y"] = 4 } },
+  },
+}

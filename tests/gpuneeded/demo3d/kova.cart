@@ -1,0 +1,1 @@
+{ id = "test.demo3d", title = "Demo 3D", author = "Test", version = 1, main = "main.lua", gpu = true }

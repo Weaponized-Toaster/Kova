@@ -2,6 +2,7 @@
 local ui = require "dev.ui"
 local nodes = require "dev.link.nodes"
 local pictures = require "dev.link.pictures"
+local models = require "dev.link.models"
 local put, fill = ui.put, ui.fill
 
 local WHITE, LIME, GREY, SILVER, CYAN, NAVY, RED, BLACK = 0, 5, 7, 8, 9, 11, 14, 15
@@ -56,7 +57,10 @@ end
 
 -- fits(def) leaves out what can't be used here. done(def) gets the choice.
 local group = 1 -- stays open where it was
+local show3d = false -- the 3D group is last, and only there with a GPU screen, or in a game that has it already
 local function menu(back, fits, done)
+  local count = show3d and #nodes.groups or #nodes.groups - 1
+  group = math.min(group, count)
   local v = { at = 1, top = 0 }
   local query, found = "", {}
 
@@ -67,6 +71,7 @@ local function menu(back, fits, done)
       local wanted
       if words ~= "" then wanted = (def.title .. " " .. def.about .. " " .. def.group[1]):lower():find(words, 1, true)
       else wanted = fits or def.group == nodes.groups[group] end
+      if def.group.gpu and not show3d then wanted = false end
       if wanted and (not fits or fits(def)) then found[#found + 1] = def end
     end
     if words ~= "" then -- those with the words in their title come first
@@ -84,7 +89,8 @@ local function menu(back, fits, done)
     put(2, 1, "\17 Back", CYAN, NAVY)
     put(10, 1, "Type to search: " .. query, query == "" and SILVER or WHITE, NAVY)
     local plain = not fits and query:match("^%s*$")
-    for i, g in ipairs(nodes.groups) do
+    for i = 1, count do
+      local g = nodes.groups[i]
       local on = plain and i == group
       put(2, i + 2, " " .. g[1] .. (" "):rep(10 - #g[1]), on and BLACK or g[2], on and g[2] or BLACK)
     end
@@ -114,7 +120,7 @@ local function menu(back, fits, done)
       search()
     elseif key == "up" or key == "down" then v.at = math.max(1, math.min(#found, v.at + (key == "up" and -1 or 1)))
     elseif (key == "left" or key == "right" or key == "tab") and not fits then
-      group, query = (group - 1 + (key == "left" and -1 or 1)) % #nodes.groups + 1, ""
+      group, query = (group - 1 + (key == "left" and -1 or 1)) % count + 1, ""
       search()
     elseif (key == "enter" or key == "numPadEnter") and found[v.at] then done(found[v.at]) end
   end
@@ -122,7 +128,7 @@ local function menu(back, fits, done)
     if y == 1 then if x <= 8 then back() end return end
     if x < 13 then
       local i = y - 2
-      if nodes.groups[i] and not fits then
+      if i >= 1 and i <= count and not fits then
         group, query = i, ""
         search()
       end
@@ -274,11 +280,18 @@ function view.open(d, o)
     end
   end
 
+  local function has3d()
+    if o.gpu and o.gpu() or next(d.models) then return true end
+    for _, n in ipairs(d.nodes) do if nodes.by[n.type].group.gpu then return true end end
+    return false
+  end
   local function addAt(x, y, wire)
+    show3d = has3d()
     menu(back, wire and wireFits(wire), function(def)
       d:mark()
       local n = d:add(def.type, x, y)
       if def.ins.picture and def.ins.picture.type == "pic" then n.set.picture = next(d.pictures) or "" end
+      if def.ins.model then n.set.model = next(d.models) or "" end
       touch()
       back()
       if wire then
@@ -346,7 +359,7 @@ function view.open(d, o)
   local LISTS = { colour = true, choice = true, var = true, list = true, kind = true, block = true, prop = true, thing = true }
   -- Set its picture and Set its kind are chosen from a list, as typing a name wrong is easy.
   local function namedBy(n, pin)
-    if n.type == "setprop" and pin.key == "value" and (n.set.name == "picture" or n.set.name == "kind") then return n.set.name end
+    if n.type == "setprop" and pin.key == "value" and (n.set.name == "picture" or n.set.name == "kind" or n.set.name == "model") then return n.set.name end
   end
   local function fillIn(n, pin)
     local named = namedBy(n, pin)
@@ -356,6 +369,11 @@ function view.open(d, o)
         back()
       end)
     elseif named == "kind" then choose(n, { key = pin.key, label = pin.label, type = "kind" })
+    elseif named == "model" or pin.type == "model" then
+      models.list(d, back, function(name)
+        change(function() n.set[pin.key] = name end)
+        back()
+      end, o)
     elseif pin.type == "yes" then change(function() n.set[pin.key] = not n.set[pin.key] end)
     elseif pin.type == "pic" then
       pictures.list(d, back, function(name)
@@ -371,7 +389,7 @@ function view.open(d, o)
     local rows = shapeOf(n).rows
     for step = 1, #rows do
       local row = rows[(pin.at + step - 1) % #rows + 1]
-      if row.side == "in" and row.text and not LISTS[row.pin.type] and row.pin.type ~= "yes" and row.pin.type ~= "pic" and not namedBy(n, row.pin) then return startTyping(n, row.pin) end
+      if row.side == "in" and row.text and not LISTS[row.pin.type] and row.pin.type ~= "yes" and row.pin.type ~= "pic" and row.pin.type ~= "model" and not namedBy(n, row.pin) then return startTyping(n, row.pin) end
     end
   end
 
@@ -522,7 +540,10 @@ function view.open(d, o)
     button(1, " \17 Games ", o.home, CYAN)
     button(10, file .. " \31", o.files, WHITE)
     button(width - 29, " Add ", function() addAt(cam.x + 18, cam.y + 5) end, LIME)
-    button(width - 24, " Art ", function() pictures.list(d, back) end)
+    local function art() -- 3D models are under the pictures, and go back to them
+      pictures.list(d, back, nil, has3d() and function() models.list(d, art, nil, o) end)
+    end
+    button(width - 24, " Art ", art)
     button(width - 19, " Lua ", o.lua)
     button(width - 14, " Disk ", o.disk)
     button(width - 8, " \16 Run F5", o.run, BLACK, LIME)

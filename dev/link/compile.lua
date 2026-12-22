@@ -2,6 +2,7 @@
 local nodes = require "dev.link.nodes"
 local doc = require "dev.link.doc"
 local quote, literal, sorted = doc.quote, doc.literal, doc.sorted
+local THREE = require "dev.link.three"
 
 -- Lua that games get only if a node needs it: { name, what it needs itself, code }, in the order they are written.
 -- need() blames the line that called the helper, which leads back to the node.
@@ -11,8 +12,8 @@ local function need(thing)
   if not thing then error("This thing is not in the game", 3) end
 end]] },
   { "things", {}, [[
-local function make(kind, picture, x, y)
-  local thing = { kind = kind, picture = picture, x = x, y = y, size = 1 }
+local function make(kind, picture, x, y, z, model)
+  local thing = { kind = kind, picture = picture, x = x, y = y, z = z, model = model, size = 1 }
   things[#things + 1] = thing
   if on.made then on.made(thing) end
   return thing
@@ -28,10 +29,14 @@ local function the(kind)
   for _, thing in ipairs(things) do if thing.kind == kind then return thing end end
 end]] },
   { "area", {}, [[
+-- How big a thing is across, down, and deep. Only 3D things are deep.
 local function area(thing)
+  local m = thing.model and models[thing.model]
+  if m then return m.w * thing.size, m.h * thing.size, m.d * thing.size end
   local picture = pictures[thing.picture] or { w = 0, h = 0 }
-  return picture.w * thing.size, picture.h * thing.size
+  return picture.w * thing.size, picture.h * thing.size, 0
 end]] },
+  { "three", {}, THREE },
   { "remove", {}, [[
 local function remove(thing)
   if not thing or thing.gone then return end
@@ -110,19 +115,26 @@ end]] },
 -- Things touch if they overlap, or share part of an edge.
 local function touching(a, b)
   if not a or not b or a == b then return false end
-  local aw, ah = area(a)
-  local bw, bh = area(b)
+  local aw, ah, ad = area(a)
+  local bw, bh, bd = area(b)
   local across = math.min(a.x + aw, b.x + bw) - math.max(a.x, b.x)
   local down = math.min(a.y + ah, b.y + bh) - math.max(a.y, b.y)
+  if ad > 0 and bd > 0 then -- 3D: they also have to meet in depth, and share more than an edge
+    local deep = math.min(a.z + ad, b.z + bd) - math.max(a.z, b.z)
+    local sharing = (across > 0 and 1 or 0) + (down > 0 and 1 or 0) + (deep > 0 and 1 or 0)
+    return across >= 0 and down >= 0 and deep >= 0 and sharing >= 2
+  end
   return across >= 0 and down >= 0 and (across > 0 or down > 0)
 end
 -- Does a touch b with its up, down, left or right side? The side that went in least is the one.
 local function side(a, b, which)
   if not touching(a, b) then return false end
-  local aw, ah = area(a)
-  local bw, bh = area(b)
+  local aw, ah, ad = area(a)
+  local bw, bh, bd = area(b)
   local depth = { down = a.y + ah - b.y, up = b.y + bh - a.y, right = a.x + aw - b.x, left = b.x + bw - a.x }
-  return depth[which] == math.min(depth.down, depth.up, depth.right, depth.left)
+  local least = math.min(depth.down, depth.up, depth.right, depth.left)
+  if ad > 0 and bd > 0 then least = math.min(least, a.z + ad - b.z, b.z + bd - a.z) end -- touching in front or behind
+  return depth[which] == least
 end]] },
   { "outside", { "area" }, [[
 local function outside(thing)
@@ -329,7 +341,7 @@ local function translate(d, source, result)
         table.insert(before[id], n.id)
       end
     end
-    if n.type == "make" then kinds[n.set.kind] = true end
+    if n.type == "make" or n.type == "make3d" then kinds[n.set.kind] = true end
     if (n.type == "setprop" and n.set.name == "kind") or nodes.by[n.type].lua then anyKind = true end
   end
 
@@ -399,7 +411,7 @@ local function translate(d, source, result)
   local busy = {}
   local function kind(n, name)
     if name == "" then fail(n, "Fill in the name of a kind.") end
-    if not anyKind and not kinds[name] and n.type ~= "make" then fail(n, "Nothing makes a \"" .. name .. "\". Use Make a thing.") end
+    if not anyKind and not kinds[name] and n.type ~= "make" and n.type ~= "make3d" then fail(n, "Nothing makes a \"" .. name .. "\". Use Make a thing.") end
     return quote(name)
   end
   -- The Lua for what goes into a pin.
@@ -434,6 +446,8 @@ local function translate(d, source, result)
       use { "the" }
       return "the(" .. kind(n, v) .. ")"
     elseif pin.type == "kind" then return kind(n, v)
+    elseif pin.type == "model" then
+      if not d.models[v] then fail(n, v == "" and "Choose a model." or "There is no model called \"" .. v .. "\".") end
     elseif pin.type == "pic" then
       if not d.pictures[v] then fail(n, v == "" and "Choose a picture." or "There is no picture called \"" .. v .. "\".") end
     elseif pin.type == "num" and v < 0 then return "(" .. literal(v) .. ")"
@@ -569,6 +583,7 @@ local function translate(d, source, result)
   put("  end,")
   put("  draw = function()")
   depth = 2
+  local drawAt = #out + 1
   local draws = false
   each("draw", function(e, name)
     draws = true
@@ -579,6 +594,13 @@ local function translate(d, source, result)
     put("g.clear(15)")
     put("drawThings()")
   end
+  if used.three then -- all 3D drawing is collected, and shown at the end
+    for line = #out, drawAt, -1 do blame[line + 1] = blame[line] end -- it may have gaps, so not table.insert
+    blame[drawAt] = nil
+    table.insert(out, drawAt, "    begin3d()")
+    put("finish3d()")
+  end
+  result.gpu = used.three
   depth = 0
   put("  end,")
   put("}")
@@ -590,6 +612,18 @@ local function translate(d, source, result)
   for _, name in ipairs(sorted(d.pictures)) do
     head[#head + 1] = "  [" .. quote(name) .. "] = g.newSprite {"
     for _, row in ipairs(d.pictures[name]) do head[#head + 1] = "    " .. quote(row) .. "," end
+    head[#head + 1] = "  },"
+  end
+  head[#head + 1] = "}"
+  head[#head + 1] = "local models = {" -- each { w =, h =, d =, layers from the bottom up, each with rows from the back }
+  for _, name in ipairs(sorted(d.models)) do
+    local m = d.models[name]
+    head[#head + 1] = ("  [%s] = { w = %d, h = %d, d = %d,"):format(quote(name), #m[1][1], #m, #m[1])
+    for _, layer in ipairs(m) do
+      local rows = {}
+      for i, row in ipairs(layer) do rows[i] = quote(row) end
+      head[#head + 1] = "    { " .. table.concat(rows, ", ") .. " },"
+    end
     head[#head + 1] = "  },"
   end
   head[#head + 1] = "}\n"

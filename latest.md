@@ -1,4 +1,18 @@
-# Kova 2.5: map, find, and no more typos
+# Kova 2.6: 3D in KovaLink
+
+If Kova Dev's computer has **Tom's GPU** and a wall of its monitors, KovaLink can now make **3D games**.
+
+- **3D models**, on the Art page. Build them a layer at a time, like pictures seen from above. While you build, the model turns on
+  the GPU screen, so you can see it from every side.
+- A new **3D** group of nodes: *Make a 3D thing*, *Draw all 3D things*, *3D camera*, *Draw a 3D box* and *Draw a triangle*.
+- **3D things are things.** Move them, turn them, remove them and check if they touch, with the nodes you already know. They also
+  have `z` (how far away) and `turn`.
+- *Fill the screen* colours the sky, and 2D drawing goes on top, so a score stays in front.
+
+The 3D group only shows when a GPU is there. Games with 3D need a GPU to play: on an Advanced Monitor, Kova says so instead of
+starting them, and the website marks them too.
+
+## Kova 2.5: map, find, and no more typos
 
 KovaLink is easier to find your way around:
 

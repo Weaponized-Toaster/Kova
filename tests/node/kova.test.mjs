@@ -62,6 +62,9 @@ no({ "kova.cart": cart, "m.lua": "\x1bLua" }, /compiled/);
 no({ "kova.cart": cart.replace('"T"', `"${word}"`), "m.lua": "" }, /sensitive/);
 no({ "kova.cart": cart.replace('"A"', '"a@b.com"'), "m.lua": "" }, /links or email/);
 assert.deepEqual(kova.readGame({ "kova.cart": cart, "m.lua": "", "a.png": "\x89PNG\0" }).pictures, ["a.png"]);
+// a 3D game says it needs a GPU, and the site keeps that
+assert.equal(kova.readGame({ "kova.cart": cart.replace("{", "{ gpu = true,"), "m.lua": "" }).gpu, true);
+assert.equal(kova.readGame({ "kova.cart": cart, "m.lua": "" }).gpu, undefined);
 const slow = Date.now();
 sensitive("s5$".repeat(37000), true);
 assert.ok(Date.now() - slow < 3000, "the word filter can be made to hang");

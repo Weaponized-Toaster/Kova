@@ -11,11 +11,25 @@ local function read(name) local f = assert(fs.open(name, "r")) local s = f.readA
 local function new() return assert(doc.open("{ kovalink = 1 }")) end
 
 local pressed, held, saved, tap = {}, {}, nil, nil
+-- A GPU that only counts what it is given: { cards, colours, frames }.
+local drawn3d
+local function fakeGpu()
+  drawn3d = { cards = 0, colours = {}, frames = 0, corners = {} }
+  local function view()
+    local v = {}
+    for _, name in ipairs { "glFrustum", "glDirLight", "glBegin", "glEnd", "clear" } do v[name] = function() end end
+    function v.glColor(c) drawn3d.colours[#drawn3d.colours + 1] = c end
+    function v.glVertex(x, y, z) drawn3d.corners[#drawn3d.corners + 1] = { x, y, z } end
+    function v.render() drawn3d.frames = drawn3d.frames + 1 end
+    return v
+  end
+  return { w = 316, h = 228, view = view }
+end
 local function play(d)
   local r = compile(d, "main.link")
   if r.problem then error("did not compile: " .. r.problem.text .. " (" .. tostring(r.problem.node) .. ")", 2) end
   is(#verify.check { ["main.lua"] = r.code, ["main.link"] = d:text() }, 0, "warnings")
-  local k = { w = 158, h = 114, frame = 0, g = gfx, exit = function() end, play = function(t) assert(t[1][2]) end,
+  local k = { w = 158, h = 114, frame = 0, g = setmetatable({}, { __index = gfx }), gpu = fakeGpu(), exit = function() end, play = function(t) assert(t[1][2]) end,
     pressed = function(b) return pressed[b] end, held = function(b) return held[b] end, keyPressed = function(b) return pressed[b] end,
     keyHeld = function(b) return held[b] end, touch = function() return tap end, load = function() return saved end, save = function(t) saved = t end }
   local env = setmetatable({ k = k, print = nil }, { __index = _G })
@@ -63,6 +77,7 @@ local function run()
   for _, def in ipairs(nodes.list) do
     local d = new()
     d.pictures.dot = { "55", "55" }
+    d.models.cube = { { "5" } }
     local a, m, e = d:add("start", 0, 0), d:add("make", 0, 5), d:add("make", 0, 10)
     m.set.picture, e.set.kind, e.set.picture = "dot", "enemy", "dot"
     d:connect(a, "then", m, "flow") d:connect(m, "then", e, "flow")
@@ -70,6 +85,7 @@ local function run()
     if def.type ~= "called" then
       local n = d:add(def.type, 0, 30)
       if n.set.picture == "" then n.set.picture = "dot" end
+      if n.set.model == "" then n.set.model = "cube" end
       local all = def.ins.sound or def.ins.op or def.ins.ways
       for _, choice in ipairs(all and all.choices or { false }) do
         if choice then n.set[all.key] = choice end
@@ -230,6 +246,32 @@ local function run()
   d:connect(d:add("start", 0, 0), "then", loopy, "flow") d:connect(loopy, "each", n, "flow") d:connect(n, "then", w2, "flow")
   var = play(d)(21)
   assert(var.n >= 3 and var.n <= 5, "Repeat until waits too: " .. var.n)
+
+  -- 3D: things made from models, the sky, only the faces the camera can see, and touching in depth
+  local function crates(z)
+    d = new()
+    d.models.crate = { { "55", "55" }, { "55", "55" } } -- two layers of 2 by 2
+    local go, a, b = d:add("start", 0, 0), d:add("make3d", 0, 0), d:add("make3d", 0, 0)
+    a.set.model, b.set.kind, b.set.model, b.set.z = "crate", "enemy", "crate", z
+    d:connect(go, "then", a, "flow") d:connect(a, "then", b, "flow")
+    local drawE, sky, all3 = d:add("draw", 0, 0), d:add("clear", 0, 0), d:add("draw3d", 0, 0)
+    sky.set.colour = 3
+    d:connect(drawE, "then", sky, "flow") d:connect(sky, "then", all3, "flow")
+    local touch, hit, front = d:add("touching", 0, 0), d:add("set", 0, 0), d:add("set", 0, 0)
+    touch.set.other, hit.set.name, front.set.name = "enemy", "hit", "up"
+    d:connect(d:add("frame", 0, 0), "then", hit, "flow") d:connect(touch, "value", hit, "value")
+    d:connect(hit, "then", front, "flow") d:connect(touch, "up", front, "value")
+    return play(d)(1)
+  end
+  var = crates(20)
+  is(var.hit, false, "far apart in depth")
+  is(compile(d, "main.link").gpu, true, "it needs a GPU")
+  is(drawn3d.colours[1], 0x6EC6FF, "Fill the screen colours the sky")
+  is(#drawn3d.colours, 5, "the sky, and the front of each crate in two rows")
+  is(drawn3d.frames, 1, "")
+  var = crates(6) is(var.hit, true, "inside each other") is(var.up, false, "")
+  var = crates(7) is(var.hit, true, "face to face") is(var.up, false, "touching in front isn't up")
+  var = crates(7.01) is(var.hit, false, "apart")
 
   -- mistakes name the node
   d = new()

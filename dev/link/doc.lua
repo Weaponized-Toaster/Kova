@@ -1,4 +1,4 @@
--- A .link file: nodes, the wires between them, and pictures. Has the same text(), changed and version as the text editor.
+-- A .link file: nodes, the wires between them, pictures and 3D models. Has the same text(), changed and version as the text editor.
 -- node: { id, type, x, y, set = {in -> value}, from = {in -> {node id, out}}, to = {out -> node id}, into = {out -> in} }
 -- White wires are kept in `to`, because each goes to one step. Coloured ones are in `from`, because each pin takes one value.
 -- `into` is only for white wires that don't go to the arrow in the title.
@@ -34,6 +34,19 @@ function Doc:text()
     out[#out + 1] = "    },"
   end
   out[#out + 1] = "  },"
+  if next(self.models) then -- a model is its layers from the bottom up, each with its rows from the back
+    out[#out + 1] = "  models = {"
+    for _, name in ipairs(sorted(self.models)) do
+      out[#out + 1] = "    [" .. quote(name) .. "] = {"
+      for _, layer in ipairs(self.models[name]) do
+        local rows = {}
+        for i, row in ipairs(layer) do rows[i] = quote(row) end
+        out[#out + 1] = "      { " .. table.concat(rows, ", ") .. " },"
+      end
+      out[#out + 1] = "    },"
+    end
+    out[#out + 1] = "  },"
+  end
   out[#out + 1] = "  nodes = {"
   for _, n in ipairs(self.nodes) do
     local parts = { ("id = %d, type = %s, x = %d, y = %d"):format(n.id, quote(n.type), n.x, n.y) }
@@ -81,6 +94,19 @@ function Doc:read(source)
       pictures[name] = clean
     end
   end
+  local models = {}
+  for name, layers in pairs(type(data.models) == "table" and data.models or {}) do
+    local first = type(layers) == "table" and type(layers[1]) == "table" and layers[1]
+    if type(name) == "string" and first and type(first[1]) == "string" then
+      local w, d, clean = math.max(1, math.min(16, #first[1])), math.max(1, math.min(16, #first)), {}
+      for y = 1, math.min(16, #layers) do
+        local layer = type(layers[y]) == "table" and layers[y] or {}
+        clean[y] = {}
+        for z = 1, d do clean[y][z] = (tostring(layer[z] or ""):gsub("[^0-9a-f]", ".") .. ("."):rep(w)):sub(1, w) end
+      end
+      models[name] = clean
+    end
+  end
   for _, n in ipairs(type(data.nodes) == "table" and data.nodes or {}) do
     local def = type(n) == "table" and nodes.by[n.type]
     if not def then return "It has a node this Kova doesn't know. Update Kova to open it." end
@@ -108,7 +134,7 @@ function Doc:read(source)
       end
     end
   end
-  self.nodes, self.by, self.pictures, self.last = list, by, pictures, last
+  self.nodes, self.by, self.pictures, self.models, self.last = list, by, pictures, models, last
 end
 
 -- Returns a document, or nil and what is wrong.
@@ -208,7 +234,10 @@ function Doc:names(type)
       if v ~= "" and (pin.type == type or type == "kind" and pin.type == "thing" and not n.from[pin.key]) then found[v] = true end
     end
   end
-  if type == "prop" then for _, name in ipairs { "x", "y", "size", "picture", "kind" } do found[name] = true end end
+  if type == "prop" then
+    for _, name in ipairs { "x", "y", "size", "picture", "kind" } do found[name] = true end
+    if next(self.models) then for _, name in ipairs { "z", "turn", "model" } do found[name] = true end end
+  end
   return sorted(found)
 end
 

@@ -1,7 +1,7 @@
 // Shared by the website and the submission robot (tools/robot.mjs): reading, checking and packing Kova games.
 // check() must find the same things as src/kova/verify.lua. tests/verify/cases.txt keeps the two in step.
 
-import { sensitive } from "./words.js?v=6536a0a9";
+import { sensitive } from "./words.js?v=3b2239c9";
 
 const FILES = "tries to use this computer's files", NET = "tries to use the internet", RUN = "tries to run other programs";
 const OUT = "tries to control other devices", CODE = "tries to load hidden code", AROUND = "tries to get around Kova's protection";
@@ -209,6 +209,7 @@ export function readCart(src) {
     main: string("main", 60, 'main = "main.lua"'),
     version: typeof m.get("version") === "number" ? m.get("version") : 0,
   };
+  if (m.get("gpu") === true) cart.gpu = true; // it draws in 3D, which needs Tom's GPU
   const icon = m.get("icon");
   if (icon instanceof Map) {
     const rows = [...icon.values()];

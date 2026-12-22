@@ -1,6 +1,7 @@
 """Play Kova in the real game on a GPU wall and on the advanced monitor, on a copy of the beepboop world.
 
 Opens a Minecraft window for about a minute; keep it focused. Build both mods first. Pictures: .emu/kovamc/screenshots.
+Disk 93 is the KovaLink 3D game that "python tools/test.py devlink3d" builds: run that first.
 "python run.py dev" makes a game with Kova Dev instead. Pictures: .emu/devmc/screenshots.
 """
 import os, sys
@@ -36,7 +37,11 @@ if "dev" in sys.argv:
         print(code[:200] + "\n--- log end\n" + "\n".join(text.splitlines()[-40:]))
         sys.exit(1)
     sys.exit()
-for number, cart in (90, ROOT / "tests/gpucart/demo"), (91, ROOT / "src/kova/carts/snake"), (92, ROOT / "src/kova/carts/tunnel"):
+cubes = ROOT / ".emu/work/devlink3d/computer/kova_games/Cubes"
+if not (cubes / "main.lua").exists():
+    sys.exit("Run python tools/test.py devlink3d first: it builds the 3D game for disk 93.")
+for number, cart in ((90, ROOT / "tests/gpucart/demo"), (91, ROOT / "src/kova/carts/snake"), (92, ROOT / "src/kova/carts/tunnel"),
+                     (93, cubes)):
     for f in cart.iterdir():
         files[f"../../disk/{number}/{f.name}"] = f.read_bytes()
 text, computer = game.launch("kovamc", [KEYBOARD, TOM, test_jar], (HERE / "startup.lua").read_text(), files=files)

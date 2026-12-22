@@ -67,6 +67,7 @@ The bottom line explains the node you have chosen.
   find on list
 - **Sound:** play a sound, play a note
 - **Other:** note (only for you to read), Lua, Lua value
+- **3D** (only with a GPU, see below): make a 3D thing, draw all 3D things, 3D camera, draw a 3D box, draw a triangle
 
 Good to know:
 
@@ -91,6 +92,25 @@ Good to know:
   when they share an edge, so a player standing on a floor touches it with **down**. To make something fall, move it down every frame
   unless it touches the floor with **down**.
 - *When called* and *Call* make your own block, so that you can use the same nodes in several places.
+
+## 3D, with Tom's GPU
+
+When Kova Dev's computer has Tom's GPU with a big enough wall of its monitors (5 wide by 4 tall), KovaLink gets a **3D** group of
+nodes, and the Art page gets **3D models**. A game that already has them shows them anyway.
+
+- **3D models** are built a layer at a time, like pictures seen from above, up to 16 blocks each way. The top of the grid is the
+  back. Where a layer is empty, faint dots show the one below. PgUp and PgDn change the layer. While you build, the model turns on
+  the GPU screen.
+- **Make a 3D thing** makes a thing from a model. It is a thing like any other: *Move*, *Set its*, *Remove*, *For each thing*,
+  *When a thing is made* and *Are they touching?* all work with it. It also has `z`, how far away it is, and `turn`, in degrees to
+  the right. *Are they touching?* checks depth too, and *up*, *down*, *left* and *right* are no when they touch in front or behind.
+- Places work like in 2D: x goes right, y goes **down**, and z goes away from you. A thing's x, y and z are its left, top and near
+  corner. One block of a model is 1 across.
+- **3D camera** says where you see from. *Turn* looks right, *tilt* looks up. Use - for left and down.
+- In *When drawing*: **Draw all 3D things**, **Draw a 3D box** and **Draw a triangle**. *Fill the screen* colours the sky, and 2D
+  drawing such as *Write* goes on top of the 3D picture, so a score stays in front.
+- A game with 3D says so in its kova.cart (`gpu = true`, which Kova Dev writes for you). Kova then won't start it on an Advanced
+  Monitor, and the website shows it needs a GPU.
 
 ## The Lua behind it
 

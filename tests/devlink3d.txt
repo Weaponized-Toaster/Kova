@@ -1,0 +1,61 @@
+# KovaLink in 3D, with Tom's GPU: a game with 3D plays on the GPU screen, and its kova.cart says it needs one
+gpu 5 4
+drive
+on
+until gpu Put a floppy
+until term Your games
+tshot link3d_games
+click 5 5
+until term Make a 3D thing
+wait 15
+tshot link3d_nodes
+has computer/kova_games/Cubes/kova.cart gpu = true
+has computer/kova_games/Cubes/main.lua begin3d()
+tap 294
+until term Stop
+wait 30
+gpushot link3d_play
+perfreset
+wait 60
+perf
+perfreset
+wait 60
+perf
+tap 294
+until term Make a 3D thing
+# the 3D group is in the Add menu
+click 45 11 2
+up 45 11
+until term Type to search
+click 3 12
+until term Draw a triangle
+tshot link3d_menu
+tap 259
+until term Right-click
+# models: on the Art page, built a layer at a time, turning on the GPU screen meanwhile
+click 28 1
+until term 3D models
+tshot link3d_art
+click 5 5
+until term Built a layer at a time
+tap 257
+until term layer 1 of 3
+wait 10
+gpushot link3d_preview
+tap 266 266
+until term layer 3 of 3
+click 2 3
+up 2 3
+wait 5
+tshot link3d_model
+wait 5
+gpushot link3d_preview2
+tap 259
+until gpu Put a floppy
+until term 3D models
+tap 259
+until term Pictures
+tap 259
+until term Right-click
+wait 25
+has computer/kova_games/Cubes/main.link { "5ee", "eee", "eee" }

@@ -38,6 +38,7 @@ function cart.manifest(dir)
   if type(m.icon) ~= "table" then m.icon = nil end
   if type(m.version) ~= "number" then m.version = 0 end
   m.author = type(m.author) == "string" and m.author or "Unknown"
+  m.gpu = m.gpu == true -- it draws in 3D, which only Tom's GPU can do
   return m
 end
 

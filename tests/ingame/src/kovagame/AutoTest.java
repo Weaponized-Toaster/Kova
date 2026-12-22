@@ -200,16 +200,22 @@ public final class AutoTest implements ClientModInitializer {
             case 440 -> shot("3b_tunnel");
             case 445 -> tap(ESC);
             case 455 -> disk(0);
-            case 470 -> disk(91);
+            case 470 -> disk(93); // KovaLink's 3D
             case 490 -> use(KEYBOARD, Direction.UP, Vec3.atCenterOf(KEYBOARD));
-            case 482 -> shot("4a_inserting");
-            case 515 -> { check("keyboard opens", Capture.active()); tap(SPACE); }
-            case 545 -> { shot("4_snake_title"); tap(SPACE); }
-            case 570 -> { shot("5_snake"); tap(ENTER); }
-            case 585 -> wall(false);
-            case 625 -> { shot("6_monitor_paused"); tap(SPACE); }
-            case 631 -> shot("7_monitor_play");
-            case 645 -> { tap(ESC); System.out.println("KOVATEST done"); mc.stop(); }
+            case 515 -> tap(SPACE);
+            case 560 -> shot("3c_cubes");
+            case 590 -> { shot("3d_cubes"); tap(ESC); }
+            case 600 -> disk(0);
+            case 615 -> disk(91);
+            case 635 -> use(KEYBOARD, Direction.UP, Vec3.atCenterOf(KEYBOARD));
+            case 627 -> shot("4a_inserting");
+            case 660 -> { check("keyboard opens", Capture.active()); tap(SPACE); }
+            case 690 -> { shot("4_snake_title"); tap(SPACE); }
+            case 715 -> { shot("5_snake"); tap(ENTER); }
+            case 730 -> wall(false);
+            case 770 -> { shot("6_monitor_paused"); tap(SPACE); }
+            case 776 -> shot("7_monitor_play");
+            case 790 -> { tap(ESC); System.out.println("KOVATEST done"); mc.stop(); }
             default -> { }
         }
     }

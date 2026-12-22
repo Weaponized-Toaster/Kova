@@ -567,6 +567,10 @@ function screens.home(from)
     title = media.manifest.title
     hint = "by " .. media.manifest.author:sub(1, 40) .. (count == 0 and "  -  checked" or "  -  " .. count .. (count == 1 and " warning" or " warnings"))
     items[1] = { "PLAY", function()
+      if media.manifest.gpu and not gpu.name() then
+        return open(screens.message("NEEDS A GPU", { media.manifest.title .. " draws in 3D, which needs Tom's GPU and its monitors.",
+          "It can't be played on an Advanced Monitor." }))
+      end
       if isTrusted(media) then return launch(media, screen) end
       warn(media.warnings, { "BACK", goHome }, { "PLAY ANYWAY", function()
         trust(media.fingerprint)
@@ -653,7 +657,9 @@ function screens.home(from)
       local full = title:sub(1, 19)
       local shown = inserting and (frame - landed + 1) * 3 or #full
       gfx.print(full:sub(1, shown), math.floor((gfx.w - gfx.printWidth(full, 2)) / 2), 78, WHITE, 2)
-      if not inserting or frame >= done then gfx.textCentre(hint:sub(1, 76), 30, SILVER) end
+      local line = hint
+      if media.kind == "cart" and media.manifest.gpu and not gpu.name() then line = "Needs Tom's GPU and its monitors" end -- one can be added meanwhile
+      if not inserting or frame >= done then gfx.textCentre(line:sub(1, 76), 30, SILVER) end
       m.draw(inserting and math.max(0, done - frame - 3) * 3 or 0)
     end
   end
@@ -904,6 +910,19 @@ local function run()
         if current.media or current.playing then goHome() end
       end,
       play = function(media) screens.play(media) end, stop = function() goHome() end, touch = input.touched,
+      -- Kova Dev's model maker draws on the GPU screen with this, until stop. Returns false without a GPU.
+      preview = function(draw)
+        sound.stopAll()
+        gpu.release()
+        local api = gpu.api(function() end)
+        if not api then return false end
+        go({ update = function() end, draw = function()
+          gfx.clear(-1)
+          local ok, err = pcall(draw, api)
+          if not ok then gfx.print("PREVIEW: " .. tostring(err):sub(1, 30), 2, 2, 14) end
+        end })
+        return true
+      end,
     }
   end
   while app.running do
