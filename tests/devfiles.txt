@@ -1,0 +1,68 @@
+# An empty Lua game is empty. A KovaLink game made of several files, joined with Run a file
+monitor 4 3
+drive
+speaker
+on
+until term Your games
+tap 257
+until term Start with
+tap 257
+until term What is it called?
+type Bare
+tap 257
+until term Who are you?
+type Al
+tap 257
+until term Needs: return
+tshot files_lua
+file computer/kova_games/Bare/main.lua
+hasnt computer/kova_games/Bare/main.lua return
+tap 294
+until term must return a table
+tshot files_lua_run
+click 3 1
+until term Your games
+# choose a file for the empty blank
+click 5 6
+until term Run a file
+wait 15
+tshot files_link
+click 32 4
+up 32 4
+until term Its events join
+tshot files_choose
+until term extra.lua
+absent term main.link
+absent term setup.lua
+tap 264 257
+until term When it starts
+wait 25
+has computer/kova_games/Two/main.link ["file"] = "setup.link"
+has computer/kova_games/Two/main.lua on.file_2()
+tshot files_chosen
+# its own Lua is gone, as it is in main.lua now
+file computer/kova_games/Two/setup.lua no
+tap 294
+until mon from setup
+until mon from main
+shot files_play
+# a crash in the other file opens that file at the node
+key 32
+keyup 32
+until term setup broke
+until term setup.link
+tshot files_crash
+# renaming the file changes it in Run a file too
+tap 341+79
+until term New file
+tshot files_list
+click 5 8 2
+until term Rename
+tap 264 257
+until term Rename setup.link
+tap 259 259 259 259 259 259 259 259 259 259
+type go.link
+tap 257
+until term New file
+wait 25
+has computer/kova_games/Two/main.link ["file"] = "go.link"

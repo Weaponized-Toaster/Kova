@@ -120,8 +120,9 @@ end
 
 -- The list of pictures. With choose, a click picks one instead of opening it.
 -- more3d: opens the 3D models, if this game can have them.
-function pictures.list(d, back, choose, more3d)
-  local function again() pictures.list(d, back, choose, more3d) end
+-- others: the game's other KovaLink files, as { name =, doc = }. Their pictures can be chosen too.
+function pictures.list(d, back, choose, more3d, others)
+  local function again() pictures.list(d, back, choose, more3d, others) end
   local function ask(title, first, done)
     ui.ask(title, "Up to 12 letters.", first, again, function(name)
       if #name > 12 or name:find("[^ -~]") then return "Use at most 12 plain English letters." end
@@ -159,6 +160,15 @@ function pictures.list(d, back, choose, more3d)
         end, note = "Ctrl+Z in the nodes undoes it", colour = 14 },
       } }
     end }
+  end
+  local listed = {}
+  for _, other in ipairs(choose and others or {}) do
+    for _, name in ipairs(other.doc:pictureNames("pictures")) do
+      if not d.pictures[name] and not listed[name] then
+        listed[name] = true
+        rows[#rows + 1] = { name, function() choose(name) end, note = other.name }
+      end
+    end
   end
   rows[#rows + 1] = { "New picture", function() ask("What is it a picture of?", "", function(name)
     d:mark()

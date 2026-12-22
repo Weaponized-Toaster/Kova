@@ -2,6 +2,12 @@
 
 Every version of Kova, newest first. For more about the newest one, see [latest.md](latest.md).
 
+## 2.7
+- KovaLink: Run a file starts another .link or .lua file of the game; its events join in, and files share everything
+- KovaLink: choose names and pictures from the game's other files too
+- KovaLink: a Lua node that uses shell, require or dofile says so before you play
+- An empty game in Lua starts empty; the player you can move is a template, also in Lua
+
 ## 2.6.1
 - KovaLink: an empty game starts empty, with no nodes or pictures
 - KovaLink: the player you can walk around is now a template, "A player to move", under New game

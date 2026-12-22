@@ -25,13 +25,16 @@ local function fakeGpu()
   end
   return { w = 316, h = 228, view = view }
 end
+local others, luas = {}, {} -- the game's other files: [name] = a document, or what a Lua file returns
+local function lookup(name) return others[name] or luas[name] and true end
 local function play(d)
-  local r = compile(d, "main.link")
+  local r = compile(d, "main.link", lookup)
   if r.problem then error("did not compile: " .. r.problem.text .. " (" .. tostring(r.problem.node) .. ")", 2) end
   is(#verify.check { ["main.lua"] = r.code, ["main.link"] = d:text() }, 0, "warnings")
   local k = { w = 158, h = 114, frame = 0, g = setmetatable({}, { __index = gfx }), gpu = fakeGpu(), exit = function() end, play = function(t) assert(t[1][2]) end,
     pressed = function(b) return pressed[b] end, held = function(b) return held[b] end, keyPressed = function(b) return pressed[b] end,
-    keyHeld = function(b) return held[b] end, touch = function() return tap end, load = function() return saved end, save = function(t) saved = t end }
+    keyHeld = function(b) return held[b] end, touch = function() return tap end, load = function() return saved end, save = function(t) saved = t end,
+    include = function(name) return luas[name]() end }
   local env = setmetatable({ k = k, print = nil }, { __index = _G })
   local peek = r.code:gsub("return {\n", "return { peek = function() return var, things end,\n", 1)
   -- the first match may be inside a helper, so use the last one
@@ -45,7 +48,7 @@ local function play(d)
     return game.peek()
   end, r
 end
-local function problem(d) local r = compile(d, "main.link") return r.problem and r.problem.text or "none", r.problem and r.problem.node end
+local function problem(d) local r = compile(d, "main.link", lookup) return r.problem and r.problem.text or "none", r.problem and r.problem.node end
 
 local function run()
   -- the starter games: the file reads back as it was, and they play
@@ -94,6 +97,7 @@ local function run()
       local n = d:add(def.type, 0, 30)
       if n.set.picture == "" then n.set.picture = "dot" end
       if n.set.model == "" then n.set.model = "cube" end
+      if n.set.file == "" then n.set.file, others["other.link"] = "other.link", new() end
       local all = def.ins.sound or def.ins.op or def.ins.ways
       for _, choice in ipairs(all and all.choices or { false }) do
         if choice then n.set[all.key] = choice end
@@ -346,6 +350,83 @@ local function run()
   for i = 1, 5 do d:mark() d:add("set", i, 0) end
   local full = d:text()
   for _ = 1, 5 do d:undo() end is(#d.nodes, 0, "undo") for _ = 1, 9 do d:redo() end is(d:text(), full, "redo")
+
+  -- a file that runs others: they join in once they are run, and share everything
+  others = {}
+  d = new()
+  local main, go, press, again = d:add("start", 0, 0), d:add("runfile", 1, 0), d:add("press", 0, 9), d:add("runfile", 1, 9)
+  local hero = d:add("make", 2, 0)
+  d.pictures.hero, hero.set.picture = { "55", "55" }, "hero"
+  go.set.file, again.set.file = "one.link", "two.link"
+  d:connect(main, "then", hero, "flow") d:connect(hero, "then", go, "flow") d:connect(press, "then", again, "flow")
+  local one, two = new(), new()
+  local s1, c1, f1, m1 = one:add("start", 0, 0), one:add("change", 1, 0), one:add("frame", 0, 9), one:add("move", 1, 9) -- moves main's player
+  local e1, r1, call1 = one:add("start", 0, 20), one:add("runfile", 1, 20), one:add("call", 2, 20)
+  c1.set.name, r1.set.file, call1.set.name = "ones", "main.link", "in two" -- back to main, which must not go round for ever
+  one:connect(s1, "then", c1, "flow") one:connect(f1, "then", m1, "flow") one:connect(e1, "then", r1, "flow") one:connect(r1, "then", call1, "flow")
+  local s2, c2, f2, t2, b2, bc2 = two:add("start", 0, 0), two:add("change", 1, 0), two:add("frame", 0, 9), two:add("change", 1, 9), two:add("called", 0, 20), two:add("change", 1, 20)
+  local mk2, on2, onc2 = two:add("make", 2, 0), two:add("made", 0, 30), two:add("change", 1, 30)
+  c2.set.name, t2.set.name, bc2.set.name, onc2.set.name = "twos", "ticks", "blocks", "coins"
+  b2.set.name = "in two"
+  mk2.set.kind, mk2.set.picture, on2.set.kind = "coin", "hero", "coin" -- with main's picture
+  two:connect(s2, "then", c2, "flow") two:connect(c2, "then", mk2, "flow") two:connect(f2, "then", t2, "flow")
+  two:connect(b2, "then", bc2, "flow") two:connect(on2, "then", onc2, "flow")
+  others["one.link"], others["two.link"] = one, two
+  local step2, r2 = play(d)
+  local var, things = step2(4)
+  is(var.ones, 1, "one.link started") is(things[1].x, 79, "it moves main's player") is(#things, 1, "one player")
+  is(var.blocks, 1, "a block in another file") is(var.twos, 0, "two.link has not started") is(var.ticks, 0, "its frames wait")
+  pressed.a = true var, things = step2(1) pressed.a = false
+  var, things = step2(2)
+  is(var.twos, 1, "two.link started") is(var.ticks, 3, "its frames run") is(things[2].kind, "coin", "its thing") is(var.coins, 1, "it saw its coin")
+  pressed.a = true var = step2(1) pressed.a = false
+  is(var.twos, 2, "run again: it starts again") is(var.ticks, 4, "but its frames run once each")
+  assert(r2.parts["two.link"][c2.id] and r2.parts["one.link"][m1.id] and r2.live[hero.id] and not r2.live[99], "live, file by file")
+  others["two.link"].pictures.hero = { "4" }
+  local r = compile(d, "main.link", lookup)
+  is(r.problem.text, 'main.link has another picture called "hero". Rename one.', "two pictures") is(r.problem.file, "two.link", "where")
+  two.pictures.hero = nil
+  mk2.set.picture = "nope"
+  r = compile(d, "main.link", lookup)
+  is(r.problem.file .. r.problem.node, "two.link" .. mk2.id, "a mistake in another file")
+  mk2.set.picture = "hero"
+  local broken = two:add("lua", 3, 0)
+  two:connect(mk2, "then", broken, "flow")
+  broken.set.code = 'error("oops")'
+  step2, r2 = play(d) step2(1)
+  pressed.a = true
+  ok, err = pcall(step2, 1)
+  pressed.a = false
+  local file, id = r2.where(r2.lines[tonumber(err:match("main.lua:(%d+):"))])
+  is(file .. id, "two.link" .. broken.id, "a crash in another file: " .. err)
+  broken.set.code = 'shell.run("setup.link")'
+  r = compile(d, "main.link", lookup)
+  is(r.problem.text, "Games have no shell. Use Run a file.", "shell")
+  others = {}
+  is(problem(d), "one.link: there is no such file.", "a missing file")
+  go.set.file = "" is(problem(d), "Choose a file.", "no file")
+
+  -- a dark Run a file: nothing of that file runs
+  d, one = new(), new()
+  d:add("runfile", 0, 0).set.file = "one.link"
+  c1 = one:add("change", 1, 0)
+  one:connect(one:add("frame", 0, 0), "then", c1, "flow")
+  others["one.link"] = one
+  is(play(d)(3).score, 0, "a file that nothing runs")
+
+  -- Lua files: a plain one, and one like a game
+  local did = {}
+  luas["a.lua"] = function() did.a = (did.a or 0) + 1 end
+  luas["b.lua"] = function()
+    return { init = function() did.init = true end, update = function() did.update = (did.update or 0) + 1 end, draw = function(g) did.draw = g end }
+  end
+  d = new()
+  local a, b = d:add("runfile", 1, 0), d:add("runfile", 2, 0)
+  a.set.file, b.set.file = "a.lua", "b.lua"
+  d:connect(d:add("start", 0, 0), "then", a, "flow") d:connect(a, "then", b, "flow")
+  play(d)(3)
+  assert(did.a == 1 and did.init and did.update == 3 and did.draw, "Lua files run")
+  others, luas = {}, {}
 
   -- a big game stays quick
   d = assert(doc.open(read("/kova/dev/link/example.link")))

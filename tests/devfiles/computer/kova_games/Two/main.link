@@ -1,0 +1,10 @@
+{
+  kovalink = 1,
+  nodes = {
+    { id = 1, type = "start", x = 2, y = 1, to = { ["then"] = 2 } },
+    { id = 2, type = "runfile", x = 24, y = 1 },
+    { id = 3, type = "draw", x = 2, y = 9, to = { ["then"] = 5 } },
+    { id = 5, type = "clear", x = 24, y = 17, to = { ["then"] = 4 } },
+    { id = 4, type = "small", x = 24, y = 9, set = { ["text"] = "from main" } },
+  },
+}

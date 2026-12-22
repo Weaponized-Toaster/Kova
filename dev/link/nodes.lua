@@ -3,7 +3,7 @@
 -- A node has ins (what goes in) and outs. An in is { key, label, type, first value, choices }.
 -- Types with a pin, so a wire can go in:  num text yes thing any colour
 --   flow: another arrow for white wires, besides the one in the title
--- Types that are only filled in:          kind pic model var list block prop key choice
+-- Types that are only filled in:          kind pic model var list block prop key choice file
 -- run: the Lua of a step.  value (or values, one for each out): the Lua of a value.
 --   values: for a node with several outs, the Lua of each one but the first.
 --   $key is replaced by what goes in, and @key by the place that keeps this step's own out.
@@ -136,6 +136,9 @@ node("wait", "Wait", "Runs later after a while. The rest goes on now.", {
 node("call", "Call", "Runs your own block, made with When called.", {
   ins = { { "name", "name", "block", "my block" }, { "value", "value", "any", 0 } },
   run = function(c, n) for _, id in ipairs(c.blocks(n)) do c.put("on.called_" .. id .. "({ value" .. id .. " = $value })") end end,
+})
+node("runfile", "Run a file", "Starts another file. Its events join the game.", {
+  ins = { { "file", "file", "file", "" } }, run = function(c, n) c.put((c.file(n):gsub("[$@]", "%%%0"))) end,
 })
 node("again", "Start again", "Starts the whole game again.", { ends = true, run = "again = true" })
 node("exit", "Leave the game", "Goes back to Kova's menu.", { ends = true, run = "k.exit()" })

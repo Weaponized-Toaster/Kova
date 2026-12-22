@@ -52,7 +52,7 @@ until term Your games
 tap 257
 until term Start with
 # the template
-tap 264 264 257
+tap 264 264 264 257
 until term What is it called?
 type Links
 tap 257
@@ -203,7 +203,7 @@ wait 5
 tshot link_mistake
 absent term Stop
 tap 341+90
-wait 15
+wait 25
 absent term Nothing makes
 # the disk gets both files
 insert floppy
@@ -221,7 +221,7 @@ click 3 1
 until term Your games
 tap 257
 until term Start with
-tap 264 264 264 257
+tap 264 264 264 264 257
 until term What is it called?
 type Catcher
 tap 257

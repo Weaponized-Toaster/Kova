@@ -282,6 +282,21 @@ local function findItem(name, value)
   for number, item in ipairs(listOf(name)) do if item == value then return number end end
   return 0
 end]] },
+  { "files", {}, [[
+local running, starting = {}, {} -- which files have been run, by number. 1 is the first file]] },
+  { "luaFiles", {}, [[
+-- Lua files that were run. Like a game, one can return init, update and draw.
+local added = {}
+local function runLua(file)
+  local game = k.include(file)
+  if type(game) ~= "table" then return end
+  for i = #added, 1, -1 do if added[i].file == file then table.remove(added, i) end end
+  added[#added + 1] = { file = file, game = game }
+  if game.init then game.init() end
+end
+local function runAdded(what, ...)
+  for _, a in ipairs { table.unpack(added) } do if a.game[what] then a.game[what](...) end end
+end]] },
   { "wait", { "jobs" }, [[
 local function wait(seconds, val, later)
   local copy = {}
@@ -310,7 +325,51 @@ local function shownValue(v)
   return tostring(v)
 end
 
-local function translate(d, source, result)
+-- Puts a document together with those of all the files it runs. Their nodes get new ids, after its own.
+-- lookup(name): the document of a .link file, true for another file, or nil if there is none.
+-- Returns the document, and { name =, first = what was added to its ids, doc = } for each file.
+local function gather(d, source, lookup)
+  local files, known, last = { { name = source, doc = d, first = 0 } }, { [source] = 1 }, d.last
+  local i = 1
+  while files[i] do
+    for _, n in ipairs(files[i].doc.nodes) do
+      local name = n.type == "runfile" and n.set.file
+      if name and name:find("%.link$") and not known[name] then
+        local other = lookup(name)
+        if other then
+          files[#files + 1] = { name = name, doc = other, first = last }
+          known[name], last = #files, last + other.last
+        end
+      end
+    end
+    i = i + 1
+  end
+  if #files == 1 then return d, files, known end
+  local all, from = { nodes = {}, by = {}, pictures = {}, models = {} }, {}
+  for number, file in ipairs(files) do
+    for _, n in ipairs(file.doc.nodes) do
+      local copy = { id = n.id + file.first, type = n.type, x = n.x, y = n.y, set = n.set, into = n.into, from = {}, to = {}, file = number }
+      for key, w in pairs(n.from) do copy.from[key] = { w[1] + file.first, w[2] } end
+      for key, id in pairs(n.to) do copy.to[key] = id + file.first end
+      all.nodes[#all.nodes + 1], all.by[copy.id] = copy, copy
+    end
+    for _, what in ipairs { "pictures", "models" } do
+      for name, rows in pairs(file.doc[what]) do
+        local same = all[what][name]
+        if same and textutils.serialise(same) ~= textutils.serialise(rows) then
+          error({ file = file.name, text = ("%s has another %s called \"%s\". Rename one."):format(from[what .. name], what:sub(1, -2), name) }, 0)
+        end
+        all[what][name], from[what .. name] = rows, from[what .. name] or file.name
+      end
+    end
+  end
+  return all, files, known
+end
+
+local function translate(d, source, result, lookup)
+  local files, known
+  d, files, known = gather(d, source, lookup)
+  result.files = files
   local out, blame, depth, now = {}, {}, 0, nil -- lines, whose they are, indenting, and the step being written
   local used, live = {}, result.live
 
@@ -327,7 +386,8 @@ local function translate(d, source, result)
   local before, events = {}, {}
   local list = {}
   for i, n in ipairs(d.nodes) do list[i] = n end
-  table.sort(list, function(a, b) -- the order on screen
+  table.sort(list, function(a, b) -- the order on screen, one file after the other
+    if (a.file or 1) ~= (b.file or 1) then return a.file < b.file end
     if a.y ~= b.y then return a.y < b.y end
     if a.x ~= b.x then return a.x < b.x end
     return a.id < b.id
@@ -459,6 +519,10 @@ local function translate(d, source, result)
     if def.lua then
       local fn, err = load(def.lua:format(n.set.code), "=lua", "t", {})
       if not fn then fail(n, (tostring(err):gsub("^lua:%d+: ", ""))) end
+      for _, word in ipairs { "shell%s*%.%s*%a", "dofile%s*[(\"']", "loadfile%s*[(\"']", "require%s*[(\"']" } do -- games don't have these
+        local found = n.set.code:match("%f[%w_]" .. word)
+        if found then fail(n, ("Games have no %s. Use Run a file."):format(found:match("^%a+"))) end
+      end
     end
     return (code:gsub("(%%?)([$@])(%w*)", function(plain, sign, key)
       if plain ~= "" then return sign .. key end -- from a player's own Lua
@@ -497,6 +561,18 @@ local function translate(d, source, result)
     now, depth = n, depth - 1
   end
   c.blocks = blocks
+  function c.file(n) -- the Lua that runs a file
+    local name = n.set.file
+    if name == "" then fail(n, "Choose a file.") end
+    if known[name] then
+      use { "files" }
+      return "on.file_" .. known[name] .. "()"
+    end
+    local found, wrong = lookup(name)
+    if not found then fail(n, name .. ": " .. (wrong or "there is no such file.")) end
+    use { "luaFiles" }
+    return "runLua(" .. quote(name) .. ")"
+  end
 
   -- Each event becomes a function. val holds what its steps give out, such as val.thing5 from node 5.
   for _, e in ipairs(events) do
@@ -519,17 +595,37 @@ local function translate(d, source, result)
     put("end")
     i = i + 1
   end
+  now = nil
+  local function first(e) return (e.file or 1) == 1 end
+  if used.files then -- what Run a file calls
+    for number, file in ipairs(files) do
+      put("function on.file_" .. number .. "() -- " .. file.name)
+      depth = 1
+      put("if starting[" .. number .. "] then return end")
+      put(("running[%d], starting[%d] = true, true"):format(number, number))
+      for _, e in ipairs(events) do if e.type == "start" and (e.file or 1) == number then put("on.start_" .. e.id .. "({})") end end
+      put("starting[" .. number .. "] = false")
+      depth = 0
+      put("end")
+    end
+  end
   put("")
 
+  -- Writes something for every event of a type. Those in other files only count once their file has been run.
   local function each(type, write)
     for _, e in ipairs(events) do
-      if e.type == type then
+      if e.type == type and (first(e) or used.files) then
         now = e
         use(nodes.by[type].use)
+        if not first(e) then put("if running[" .. e.file .. "] then") end
         write(e, "on." .. type .. "_" .. e.id)
+        if not first(e) then put("end") end
       end
     end
     now = nil
+  end
+  local function has(type)
+    for _, e in ipairs(events) do if e.type == type and (first(e) or used.files) then return true end end
   end
   local function plain(before, after)
     return function(e, name) put(fill(e, before) .. name .. "({})" .. (after or "")) end
@@ -540,10 +636,9 @@ local function translate(d, source, result)
   local vars = {}
   for _, name in ipairs(sorted(names)) do vars[#vars + 1] = "[" .. quote(name) .. "] = 0" end
   for _, type in ipairs { "made", "removed" } do -- make() and remove() call these
-    local any
+    local any = has(type)
+    if any then put("function on." .. type .. "(thing)") end
     each(type, function(e, name)
-      if not any then put("function on." .. type .. "(thing)") end
-      any = true
       put(fill(e, "  if thing.kind == $kind then ") .. name .. "({ thing" .. e.id .. " = thing }) end")
     end)
     if any then put("end") end
@@ -553,7 +648,10 @@ local function translate(d, source, result)
   put("var = {" .. (#vars > 0 and " " .. table.concat(vars, ", ") .. " " or "") .. "}")
   put("things, waiting, loops, lists, again = {}, {}, {}, {}, false")
   put("camera = { x = 0, y = 0 }")
-  each("start", plain(""))
+  if used.luaFiles then put("added = {}") end
+  if used.files then put("running, starting = { true }, { true }") end
+  each("start", function(e, name) if first(e) then put(name .. "({})") end end)
+  if used.files then put("starting[1] = false") end
   depth = 0
   put("end")
   put("")
@@ -574,6 +672,7 @@ local function translate(d, source, result)
     put(("  if not a.gone and not b.gone and touching(a, b) then %s({ one%d = a, other%d = b }) end"):format(name, e.id, e.id))
     put("end end")
   end)
+  if used.luaFiles then put('runAdded("update")') end
   if used.loop then put("runLoops()") end
   if used.wait then out[countAt] = "    countDown()" else
     table.remove(out, countAt)
@@ -585,15 +684,14 @@ local function translate(d, source, result)
   depth = 2
   local drawAt = #out + 1
   local draws = false
-  each("draw", function(e, name)
-    draws = true
-    put(name .. "({})")
-  end)
+  for _, e in ipairs(events) do draws = draws or e.type == "draw" and first(e) end
   if not draws then -- so that a new game shows something
     use { "drawThings" }
     put("g.clear(15)")
     put("drawThings()")
   end
+  each("draw", function(_, name) put(name .. "({})") end)
+  if used.luaFiles then put('runAdded("draw", g)') end
   if used.three then -- all 3D drawing is collected, and shown at the end
     for line = #out, drawAt, -1 do blame[line + 1] = blame[line] end -- it may have gaps, so not table.insert
     blame[drawAt] = nil
@@ -641,14 +739,29 @@ local function translate(d, source, result)
   end
 end
 
--- source: the name of the .link file, for the comment on top.
--- Returns { code =, lines = {line -> node id}, live = {ids that are used}, problem = { node =, text = } or nil }.
-local function compile(d, source)
-  local result = { live = {} }
-  local ok, err = pcall(translate, d, source, result)
+-- source: the name of the .link file. lookup: see gather. It can be left out for a file that runs no others.
+-- Returns { code =, lines = {line -> node id}, live = {ids that are used}, problem = { file =, node =, text = } or nil,
+--   parts = {file name -> its own live, for it and all it runs}, where = function(node id) -> file name, its id there }.
+local function compile(d, source, lookup)
+  local result = { live = {}, parts = {}, files = { { name = source, first = 0 } } }
+  local ok, err = pcall(translate, d, source, result, lookup or function() end)
+  function result.where(id)
+    for i = #result.files, 1, -1 do
+      local file = result.files[i]
+      if id > file.first or i == 1 then return file.name, id - file.first end
+    end
+  end
+  for _, file in ipairs(result.files) do result.parts[file.name] = {} end
+  for id in pairs(result.live) do
+    local file, own = result.where(id)
+    result.parts[file][own] = true
+  end
+  result.live = result.parts[source]
   if not ok then
     if type(err) ~= "table" then error(err, 0) end
     result.problem = err
+    if err.node then err.file, err.node = result.where(err.node) end
+    err.file = err.file or source
   end
   return result
 end

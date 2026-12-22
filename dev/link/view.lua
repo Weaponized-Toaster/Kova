@@ -144,7 +144,8 @@ end
 
 ---------------------------------------------------------------- the nodes
 
--- d: the document. o: { file, title, down, problem(), check(), home, files, disk, run, lua, help, at = node id }
+-- d: the document. o: { file, title, down, problem(), check(), home, files, disk, run, lua, help, at = node id,
+--   others() -> the game's other KovaLink files as { name =, doc = }, runnable() -> names for Run a file, newFile(done(name), back) }
 function view.open(d, o)
   local v = { document = d }
   local cam = d.cam or { x = 0, y = 0 } -- the place in the top left corner
@@ -335,8 +336,9 @@ function view.open(d, o)
     typing = { n = n, pin = pin, text = text or shown(pin, n.set[pin.key]), fresh = true }
     if n.set[pin.key] == "" then typing.text = "" end
   end
+  local function others() return o.others and o.others() or {} end
   local function choose(n, pin)
-    local rows = {}
+    local rows, about = {}, nil
     local function row(label, value, colour)
       rows[#rows + 1] = { label, function()
         if n.set[pin.key] ~= value then change(function() n.set[pin.key] = value end) end
@@ -347,27 +349,49 @@ function view.open(d, o)
       for i = 0, 15 do row("\127\127 " .. COLOURS[i], i, (i == 15 or i == 11) and SILVER or i) end
     elseif pin.choices then
       for _, c in ipairs(pin.choices) do row(shown(pin, c), c) end
+    elseif pin.type == "file" then
+      for _, name in ipairs(o.runnable()) do row(name, name) end
+      about = { "Its events join the game when it is run." }
+      rows[#rows + 1] = { "New file", function()
+        o.newFile(function(name)
+          change(function() n.set[pin.key] = name end)
+          back()
+        end, back)
+      end, colour = LIME }
     else
-      for _, name in ipairs(d:names(pin.type == "thing" and "kind" or pin.type)) do row(name, name) end
+      local type, listed = pin.type == "thing" and "kind" or pin.type, {}
+      for _, name in ipairs(d:names(type)) do
+        listed[name] = true
+        row(name, name)
+      end
+      for _, other in ipairs(others()) do -- files share their kinds, variables, lists and blocks
+        for _, name in ipairs(other.doc:names(type)) do
+          if not listed[name] then
+            listed[name] = true
+            row(name, name)
+            rows[#rows].note = rows[#rows].note or other.name
+          end
+        end
+      end
       rows[#rows + 1] = { "Another name", function()
         back()
         startTyping(n, pin, "")
       end, colour = LIME }
     end
-    ui.list { title = nodes.by[n.type].title .. (pin.label ~= "" and ": " .. pin.label or ""), back = back, rows = rows }
+    ui.list { title = nodes.by[n.type].title .. (pin.label ~= "" and ": " .. pin.label or ""), back = back, rows = rows, about = about }
   end
-  local LISTS = { colour = true, choice = true, var = true, list = true, kind = true, block = true, prop = true, thing = true }
+  local LISTS = { colour = true, choice = true, var = true, list = true, kind = true, block = true, prop = true, thing = true, file = true }
   -- Set its picture and Set its kind are chosen from a list, as typing a name wrong is easy.
   local function namedBy(n, pin)
     if n.type == "setprop" and pin.key == "value" and (n.set.name == "picture" or n.set.name == "kind" or n.set.name == "model") then return n.set.name end
   end
   local function fillIn(n, pin)
     local named = namedBy(n, pin)
-    if named == "picture" then
+    if named == "picture" or pin.type == "pic" then
       pictures.list(d, back, function(name)
         change(function() n.set[pin.key] = name end)
         back()
-      end)
+      end, nil, others())
     elseif named == "kind" then choose(n, { key = pin.key, label = pin.label, type = "kind" })
     elseif named == "model" or pin.type == "model" then
       models.list(d, back, function(name)
@@ -375,11 +399,6 @@ function view.open(d, o)
         back()
       end, o)
     elseif pin.type == "yes" then change(function() n.set[pin.key] = not n.set[pin.key] end)
-    elseif pin.type == "pic" then
-      pictures.list(d, back, function(name)
-        change(function() n.set[pin.key] = name end)
-        back()
-      end)
     elseif LISTS[pin.type] then choose(n, pin)
     else startTyping(n, pin) end
   end

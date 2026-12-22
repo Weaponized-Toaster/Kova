@@ -6,7 +6,7 @@ until gpu Put a floppy
 until term Your games
 tap 257
 until term A copy of Tunnel
-tap 264 264 264 264 264 257
+tap 264 264 264 264 264 264 257
 until term Tunnel Runner
 tap 257
 until term Who are you?

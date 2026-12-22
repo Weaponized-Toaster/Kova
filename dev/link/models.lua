@@ -234,6 +234,15 @@ function models.list(d, back, choose, o)
       } }
     end }
   end
+  local listed = {}
+  for _, other in ipairs(choose and o.others and o.others() or {}) do -- the game's other files have models too
+    for _, name in ipairs(other.doc:pictureNames("models")) do
+      if not d.models[name] and not listed[name] then
+        listed[name] = true
+        rows[#rows + 1] = { name, function() choose(name) end, note = other.name }
+      end
+    end
+  end
   rows[#rows + 1] = { "New model", function() ask("What is it a model of?", "", function(name)
     d:mark()
     d.models[name] = empty(6, 6, 6)

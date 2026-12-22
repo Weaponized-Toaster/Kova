@@ -225,6 +225,9 @@ function Doc:connect(from, out, to, key)
   elseif nodes.by[to.type].ins[key].type == "flow" then from.to[out], from.into[out] = to.id, key else to.from[key] = { from.id, out } end
 end
 
+-- what: "pictures" or "models".
+function Doc:pictureNames(what) return sorted(self[what]) end
+
 -- Names already used for a type of blank, such as "var", to choose from.
 function Doc:names(type)
   local found = {}

@@ -5,7 +5,7 @@ on
 until term Your games
 tap 257
 until term A copy of Snake
-tap 264 264 264 264 257
+tap 264 264 264 264 264 257
 until term Snake Copy
 tap 257
 until term Who are you?

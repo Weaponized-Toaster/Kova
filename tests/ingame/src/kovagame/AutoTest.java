@@ -119,7 +119,7 @@ public final class AutoTest implements ClientModInitializer {
             }
             case 120 -> use(COMPUTER, Direction.UP, Vec3.atCenterOf(COMPUTER));
             case 135 -> { check("the computer opens", mc.gui.screen() != null); shot("dev1_home"); tap(ENTER); }
-            case 140 -> tap(ENTER);
+            case 140 -> { tap(DOWN); tap(DOWN); tap(ENTER); }
             case 145 -> { type("Real Game"); tap(ENTER); }
             case 150 -> { type("Tester"); tap(ENTER); }
             case 160 -> { tap(ENTER); type("-- typed in game"); }
@@ -151,7 +151,7 @@ public final class AutoTest implements ClientModInitializer {
             case 315 -> { shot("dev7_friend"); mouse(1, 3, 1); mouse(3, 3, 1); }
             // KovaLink: drag a wire from Make a thing to nothing, and choose a node for it
             case 320 -> tap(ENTER);
-            case 325 -> { tap(DOWN); tap(DOWN); tap(ENTER); }
+            case 325 -> { tap(DOWN); tap(DOWN); tap(DOWN); tap(ENTER); }
             case 330 -> { type("Linked"); tap(ENTER); }
             case 345 -> { shot("dev8_link"); mouse(1, 40, 3); }
             case 347 -> mouse(2, 42, 4);

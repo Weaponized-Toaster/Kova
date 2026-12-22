@@ -1,4 +1,16 @@
-# Kova 2.6.1: empty means empty
+# Kova 2.7: games of several files
+
+KovaLink games can now be split over several files, with the new node **Run a file** (under Flow).
+
+- Make a file such as `setup.link`: click the file's name at the top, then *New file*. Then choose it in *Run a file*.
+- Its *When it starts* runs right away, and its other events join the game from then on.
+- Files share their things, variables, lists, pictures, models and blocks.
+- It can run `.lua` files too.
+- There is no `shell` in a game, as games are locked in for safety. A Lua node that tries it now says so before you play.
+
+**An empty game, in Lua** is now really empty as well. The old start is a template: **A player to move, in Lua**.
+
+## Kova 2.6.1: empty means empty
 
 **An empty game, in KovaLink** now starts with nothing in it: no nodes and no pictures.
 

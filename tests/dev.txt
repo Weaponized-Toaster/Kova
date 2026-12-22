@@ -7,11 +7,11 @@ until mon INSERT  .  PLAY
 until term Your games
 until mon Put a floppy
 tshot dev_home
-# New game > An empty game > title > author
+# New game > A player to move, in Lua > title > author
 tap 257
 until term Start with
 tshot dev_start
-tap 257
+tap 264 264 257
 until term What is it called?
 type My-Game With A Long Name
 tap 257
@@ -22,7 +22,7 @@ tap 257
 until term Who are you?
 type Al
 tap 257
-until term A new Kova game
+until term A player to move
 has computer/kova_games/My-Game/kova.cart id = "al.mygame"
 wait 20
 tshot dev_editor
@@ -39,7 +39,7 @@ wait 3
 tshot dev_playing2
 notes
 tap 294
-until term A new Kova game
+until term A player to move
 until mon Put a floppy
 # a mistake is pointed out, saved, and stops F5
 tap 341+269

@@ -64,15 +64,66 @@ local function needsGpu(name, need)
   if need then text = text:gsub("^(%s*{)", "%1\n  gpu = true,", 1) else text = text:gsub(line, "", 1) end
   if cart.writeFile(path("kova.cart"), text) then project.open["kova.cart"] = nil end
 end
--- Writes the Lua for a KovaLink file. Returns the mistake that stopped it, or nil.
+
+---------------------------------------------------------------- KovaLink files that run each other
+
+local function linkNames()
+  local names = {}
+  for name in pairs(allFiles()) do if name:find("%.link$") then names[#names + 1] = name end end
+  table.sort(names)
+  return names
+end
+-- For the compiler: the document of a .link file, true for any other file, or nil and what is wrong.
+local function lookup(name)
+  if badName(name) or not fs.exists(path(name)) then return nil end
+  if name:find("%.link$") then return openEditor(name) end
+  return true
+end
+-- Does this file run that one, itself or through others?
+local function runs(from, to, seen)
+  seen = seen or {}
+  seen[from] = true
+  local d = lookup(from)
+  for _, n in ipairs(d and d.nodes or {}) do
+    local file = n.type == "runfile" and n.set.file
+    if file == to then return true end
+    if file and file:find("%.link$") and not seen[file] and runs(file, to, seen) then return true end
+  end
+  return false
+end
+-- A file that is run by another becomes part of its Lua. Returns the file whose Lua that is: often main.link, or the file itself.
+local function ownerOf(name)
+  local m = cart.manifest(project.dir)
+  local main = linkOf(m and m.main or "main.lua") or "main.link"
+  if name == main or runs(main, name) then return main end
+  for _, other in ipairs(linkNames()) do
+    if other ~= name and runs(other, name) and (other < name or not runs(name, other)) then return ownerOf(other) end
+  end
+  return name
+end
+
+-- Writes the Lua for a KovaLink file, with all the files it runs. Returns the mistake that stopped it, or nil.
 local function build(name)
-  local d, wrong = openEditor(name)
-  if not d then return { file = name, text = wrong or "This file can't be read." } end
-  local r = link.compile(d, name)
-  d.live = r.live
-  if r.problem then return { file = name, node = r.problem.node, text = r.problem.text } end
-  needsGpu(name, r.gpu)
-  local lua = name:gsub("%.link$", ".lua")
+  local own, wrong = openEditor(name)
+  if not own then return { file = name, text = wrong or "This file can't be read." } end
+  local owner = ownerOf(name)
+  local d = openEditor(owner)
+  local r = link.compile(d, owner, lookup)
+  for part, live in pairs(r.parts) do openEditor(part).live = live end
+  if r.problem then return r.problem end
+  for part in pairs(r.parts) do
+    if part ~= owner then -- its own Lua, from before it was part of another, is no longer used
+      if project.gpu then project.gpu[part] = nil end
+      local lua = part:gsub("%.link$", ".lua")
+      local old = cart.readFile(path(lua))
+      if old and old:find("^%-%- Made by KovaLink from ") then
+        fs.delete(path(lua))
+        project.open[lua] = nil
+      end
+    end
+  end
+  needsGpu(owner, r.gpu)
+  local lua = owner:gsub("%.link$", ".lua")
   if cart.readFile(path(lua)) ~= r.code then
     local ok, err = cart.writeFile(path(lua), r.code)
     project.open[lua] = nil
@@ -81,7 +132,7 @@ local function build(name)
 end
 local function buildAll()
   local bad
-  for name in pairs(allFiles()) do if name:find("%.link$") then bad = bad or build(name) end end
+  for _, name in ipairs(linkNames()) do if not openEditor(name) or ownerOf(name) == name then bad = bad or build(name) end end
   return bad
 end
 
@@ -132,7 +183,7 @@ function openEditor(name)
   return ed
 end
 
-local editLink
+local editLink, newFile
 function editLink(name, d, node)
   link.view.open(d, {
     file = name, down = down, at = node,
@@ -148,11 +199,28 @@ function editLink(name, d, node)
       local bad = build(name)
       if bad then
         project.problem = bad
-        return editLink(name, d, bad.node)
+        return edit(bad.file, bad.node)
       end
-      edit((name:gsub("%.link$", ".lua")))
+      edit((ownerOf(name):gsub("%.link$", ".lua")))
     end,
     help = function(back) studio.linkHelp(back) end,
+    others = function()
+      local found = {}
+      for _, other in ipairs(linkNames()) do
+        local doc = other ~= name and openEditor(other)
+        if doc then found[#found + 1] = { name = other, doc = doc } end
+      end
+      return found
+    end,
+    runnable = function()
+      local found = {}
+      for file in pairs(allFiles()) do
+        if file ~= name and (file:find("%.link$") or file:find("%.lua$") and not linkOf(file)) then found[#found + 1] = file end
+      end
+      table.sort(found)
+      return found
+    end,
+    newFile = function(done, back) newFile(back, done) end,
     gpu = function() return gpu.name() ~= nil end,
     preview = function(draw) return host.preview(draw) end, stopPreview = function() host.stop() end,
   })
@@ -212,7 +280,8 @@ function edit(name, line)
     elseif bad then
       put(2, height, ((bad.line and "Line " .. bad.line .. ": " or "") .. bad.text):sub(1, space), RED, NAVY)
     else
-      local hint = project.say or ed.isLua and hints.get(ed.lines[ed.y]:sub(1, ed.x - 1))
+      local empty = name == "main.lua" and #ed.lines == 1 and ed.lines[1] == "" and "Needs: return { update = ..., draw = ... }"
+      local hint = project.say or empty or ed.isLua and hints.get(ed.lines[ed.y]:sub(1, ed.x - 1))
       if hint then put(2, height, hint:sub(1, space), SILVER, NAVY) end
     end
     term.setTextColour(2 ^ WHITE)
@@ -373,8 +442,9 @@ local function openGame(name)
   editAgain(files)
 end
 
-local STARTER = [[
--- A new Kova game. Press F5 to play it.
+-- The template for a game in Lua.
+local PLAYER = [[
+-- A player to move. Press F5 to play it.
 local x, y = 76, 54
 
 return {
@@ -416,7 +486,7 @@ local function newGame(from)
     host.saveConfig()
     local id = (author:gsub("%W", "") .. "." .. title:gsub("%W", "")):lower()
     if id:find("^kova%.") then id = "my" .. id end
-    local all = from and from.files or { ["main.lua"] = STARTER }
+    local all = from and from.files or { ["main.lua"] = "" }
     local m = all["kova.cart"] and textutils.unserialise(all["kova.cart"]) or { main = "main.lua", icon = ICON }
     all["kova.cart"] = newCart(id, title, author, m.main, type(m.icon) == "table" and m.icon)
     for name, data in pairs(all) do
@@ -445,6 +515,7 @@ local function chooseStart()
   local rows = {
     { "An empty game, in Lua", function() newGame() end },
     { "An empty game, in KovaLink", example("empty.link"), note = "no code" },
+    { "A player to move, in Lua", function() newGame { files = { ["main.lua"] = PLAYER } } end, note = "template" },
     { "A player to move, in KovaLink", example("player.link"), note = "template" },
     { "An example, in KovaLink", example("example.link"), note = "Star Catcher" },
   }
@@ -480,25 +551,42 @@ function home()
   list { title = "Your games", corner = "Kova " .. host.version, rows = rows }
 end
 
+local function fileName(title, value, back, done)
+  ask(title, "End its name in .lua for code, or .link for KovaLink. Use / to put it in a folder.", value, back, function(new)
+    local bad = badName(new)
+    if bad then return bad end
+    if fs.exists(path(new)) then return "There is already a file with that name." end
+    local ok, err = pcall(done, new)
+    if not ok then return tostring(err) end
+  end)
+end
+function newFile(back, done)
+  fileName("What is the file called?", "", back, function(new)
+    assert(cart.writeFile(path(new), new:find("%.link$") and "{ kovalink = 1 }\n" or ""))
+    done(new)
+  end)
+end
+
 function files()
   save()
   local function back() editAgain(home) end
-  local function name(title, value, done)
-    ask(title, "End its name in .lua for code, or .link for KovaLink. Use / to put it in a folder.", value, files, function(new)
-      local bad = badName(new)
-      if bad then return bad end
-      if fs.exists(path(new)) then return "There is already a file with that name." end
-      local ok, err = pcall(done, new)
-      if not ok then return tostring(err) end
-    end)
-  end
   local function more(file)
     local actions = { { "Edit", function() edit(file) end } }
     if file ~= "kova.cart" then
       actions[2] = { "Rename", function()
-        name("Rename " .. file, file, function(new)
+        fileName("Rename " .. file, file, files, function(new)
           fs.move(path(file), path(new))
           project.open[file] = nil
+          for _, other in ipairs(linkNames()) do -- Run a file goes on running it
+            local d, marked = openEditor(other), false
+            for _, n in ipairs(d and d.nodes or {}) do
+              if n.type == "runfile" and n.set.file == file then
+                if not marked then d:mark() end
+                marked, n.set.file = true, new
+              end
+            end
+          end
+          save()
           if project.file == file then project.file = new end
           files()
         end)
@@ -521,12 +609,7 @@ function files()
   for i, file in ipairs(names) do
     rows[i] = { file, function() edit(file) end, more = function() more(file) end, note = ("%.1f KB"):format(math.max(0.1, fs.getSize(path(file)) / 1000)) }
   end
-  rows[#rows + 1] = { "New file", function()
-    name("What is the file called?", "", function(new)
-      assert(cart.writeFile(path(new), new:find("%.link$") and "{ kovalink = 1 }\n" or ""))
-      edit(new)
-    end)
-  end, colour = LIME }
+  rows[#rows + 1] = { "New file", function() newFile(files, edit) end, colour = LIME }
   list { title = project.name, back = back, rows = rows }
 end
 
@@ -699,8 +782,10 @@ function studio.crashed(err)
   line = tonumber(line)
   local from, node = linkOf(file), nil
   if from and openEditor(from) then -- show the node that this line came from
-    local r = link.compile(openEditor(from), from)
-    file, node, line = from, line and r.lines and r.lines[line], nil
+    local r = link.compile(openEditor(from), from, lookup)
+    local id = line and r.lines and r.lines[line]
+    file, node, line = from, nil, nil
+    if id then file, node = r.where(id) end
   end
   edit(file, node or line)
   local open = ui.view.editor or ui.view.document

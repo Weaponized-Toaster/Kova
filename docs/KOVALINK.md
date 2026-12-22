@@ -60,7 +60,7 @@ Start with the template, **A player to move, in KovaLink**.
 The bottom line explains the node you have chosen.
 
 - **Events:** when it starts, every frame, when drawing, when pressed (a button), when key pressed, every so often, when things touch, when tapped, when called, when a thing is made, when a thing is removed
-- **Flow:** if, repeat, repeat until, for each thing, wait, call, start again, leave the game
+- **Flow:** if, repeat, repeat until, for each thing, wait, call, run a file, start again, leave the game
 - **Things:** make, remove, move, move with buttons, move towards, flip, put at, keep on screen, set its, change its, get its, the first, how many, are
   they touching, is it off screen, distance
 - **Drawing:** fill the screen, draw all things, write, write in the middle, write small, draw a box, draw an outline, draw a picture, move the camera
@@ -95,6 +95,19 @@ Good to know:
   when they share an edge, so a player standing on a floor touches it with **down**. To make something fall, move it down every frame
   unless it touches the floor with **down**.
 - *When called* and *Call* make your own block, so that you can use the same nodes in several places.
+
+## Several files
+
+Click the file's name at the top, then **New file**, and end its name in `.link`. **Run a file** starts it from another file.
+
+- Its *When it starts* runs right away, and from then on its other events, such as *Every frame* and *When drawing*, are part of the
+  game. Until then they do nothing. Running it again only runs its *When it starts* again. *Start again* begins with just the first file.
+- All the files share their things, variables, lists, pictures, 3D models and blocks. *Call* works across files, also before a file is run.
+- Two files can't have different pictures with the same name.
+- It can run a `.lua` file too. That file can return a table with `init`, `update` and `draw`, like a game.
+- All of it ends up in one Lua file, `main.lua`.
+
+Games are locked in for safety, so there is no `shell`, `require` or `dofile` in a **Lua** node either.
 
 ## 3D, with Tom's GPU
 

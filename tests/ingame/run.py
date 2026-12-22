@@ -27,7 +27,7 @@ if "dev" in sys.argv:
     code = (made / "main.lua").read_text() if (made / "main.lua").exists() else ""
     linked = computer / "kova_games/Linked/main.lua"
     linked = linked.read_text() if linked.exists() else ""
-    for what, ok in (("the typed line was saved", code.startswith("\n-- typed in game-- A new Kova game")),
+    for what, ok in (("the typed line was saved", code.startswith("\n-- typed in game-- A player to move")),
                      ("the dropped file arrived", (made / "extra.lua").exists() and (made / "extra.lua").read_text() == "return 5"),
                      ("KovaLink: a node added with the mouse is joined", "k.play(" in linked and "on.start_1" in linked),
                      ("a dropped .kova file became a game", (computer / "kova_games/Friend/main.lua").exists())):
